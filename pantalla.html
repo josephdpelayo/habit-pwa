@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/habit-screen.js?v=20261201-2"></script>
+<script src="/habit-screen.js?v=20261201-3"></script>
 <!--
   La pantalla del gym (docs/PANTALLA_GYM.md, migración 152). Dos modos en el mismo archivo:
 
@@ -177,10 +177,16 @@ h1::first-letter{text-transform:uppercase}
 .later .it b{font-variant-numeric:tabular-nums;color:var(--gl)}
 .later .it u{text-decoration:none;color:var(--gray);font-weight:600}
 .later .dot{width:.6em;height:.6em;border-radius:50%;background:var(--c,var(--blue))}
-.foot{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:clamp(8px,1.4vh,18px);border-top:1px solid var(--line);font-size:clamp(11px,1.6vh,20px);color:var(--gray);font-weight:600;min-height:1.6em}
+.foot{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding-top:clamp(8px,1.4vh,18px);border-top:1px solid var(--line);font-size:clamp(11px,1.6vh,20px);color:var(--gray);font-weight:600;min-height:1.6em}
 
-.fs-btn{position:fixed;right:14px;bottom:14px;z-index:20;border:1px solid rgba(255,255,255,.14);background:rgba(20,20,22,.85);color:var(--gl);border-radius:12px;padding:10px 14px;font:700 12px 'Inter',sans-serif;letter-spacing:.06em;cursor:pointer;opacity:.85;transition:opacity .3s}
+.fs-btn{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:20;border:1px solid rgba(255,255,255,.14);background:rgba(20,20,22,.85);color:var(--gl);border-radius:12px;padding:10px 14px;font:700 12px 'Inter',sans-serif;letter-spacing:.06em;cursor:pointer;opacity:.85;transition:opacity .3s}
 body.idle .fs-btn{opacity:0;pointer-events:none}
+/* ── El QR para apuntarse (abajo a la derecha) ── */
+.qr{flex:none;display:flex;align-items:center;gap:clamp(10px,1vw,18px)}
+.qr-t{display:flex;flex-direction:column;align-items:flex-end;gap:.2em;text-align:right;line-height:1.15}
+.qr-t b{color:var(--white);font-size:clamp(13px,1.9vh,24px);font-weight:900}
+.qr-t span{font-size:clamp(11px,1.5vh,19px);color:var(--gray);font-weight:700}
+.qr img{display:block;width:clamp(78px,11vh,150px);height:clamp(78px,11vh,150px);border-radius:clamp(6px,.8vh,12px);background:#fff}
 
 /* ── Celular / vertical: una columna que se desplaza ── */
 @media (max-width:760px),(orientation:portrait) and (max-width:1100px){
@@ -200,12 +206,16 @@ body.idle .fs-btn{opacity:0;pointer-events:none}
   .dv-head h2{white-space:normal}
   .lv-side{margin-left:0}
   .fs-btn{display:none}
+  .qr{display:none}
 }
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 /* ── Control (teléfono del admin) ── */
 body.control{overflow:auto;height:auto}
 body.control .stage{height:auto;min-height:100dvh;max-width:560px;margin:0 auto}
+body.control .qr{display:none}
+.ctl .pill{font-size:12px;letter-spacing:.06em}
+.pill.warn{background:rgba(245,184,75,.14);color:var(--amber)}
 .ctl{display:flex;flex-direction:column;gap:14px}
 .ctl h2{font-size:22px;font-weight:900}
 .ctl p{color:var(--gray);font-size:14px;line-height:1.45}
@@ -235,12 +245,14 @@ body.control .stage{height:auto;min-height:100dvh;max-width:560px;margin:0 auto}
     <div class="status"><div class="live" id="live"><i></i><span></span></div><div class="clock" id="clock">--:--</div></div>
   </header>
   <main class="main" id="main" aria-live="polite"></main>
-  <footer class="foot" id="foot"></footer>
+  <footer class="foot" id="foot"><span id="foot-t"></span>
+    <div class="qr" id="qr" hidden><div class="qr-t"><b id="qr-title"></b><span id="qr-sub"></span></div><img src="/icons/qr-pantalla.svg?v=20261201-3" alt="" width="120" height="120"></div>
+  </footer>
 </div>
 <button class="fs-btn" id="fs" type="button"></button>
 
 <script>
-const PANTALLA_VERSION='20261201-2';
+const PANTALLA_VERSION='20261201-3';
 const SUPABASE_URL='https://pmpjteuqjusbiduevbwq.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtcGp0ZXVxanVzYmlkdWV2YndxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2OTI1NjUsImV4cCI6MjA5MzI2ODU2NX0.XbMzZoo2yqtrD8znLnyo_1zDfrdJAvAPj1lqGOyXnLw';
 const SCREEN_ID='main';
@@ -252,6 +264,8 @@ const H=window.HabitScreen;
 const params=new URLSearchParams(location.search);
 // ?lite: la rutina del día con fotos en lugar de videos, para una tele que no aguante varios.
 const LITE=params.has('lite');
+// ?noqr: sin el QR para apuntarse (por si la tele se ve desde la calle, o para fotos).
+const NO_QR=params.has('noqr');
 const narrowMq=matchMedia('(max-width:760px),(orientation:portrait) and (max-width:1100px)');
 const CONTROL=params.has('control');
 const $=id=>document.getElementById(id);
@@ -428,7 +442,7 @@ function initTv(){
         :view==='key'?[T.badKey,T.badKeySub]:[T.off,T.offSub];
       main.innerHTML='<div class="empty">'+(view==='off'?bigClockHtml():'<img src="/icons/logo-original.png" alt="">')
         +'<h2>'+esc(title)+'</h2>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</div>';
-      foot.textContent='';
+      $('foot-t').textContent='';$('qr').hidden=true;
       return;
     }
     const now=serverNow();
@@ -453,7 +467,8 @@ function initTv(){
     paintStage(stage,solo);
     tickTimers();
     const hidden=data.hidden_now|0;
-    foot.textContent=hidden?t().hiddenNow(hidden):'';
+    $('foot-t').textContent=hidden?t().hiddenNow(hidden):'';
+    $('qr').hidden=NO_QR;
   }
   function paintChrome(){
     const T=t(),now=serverNow();
@@ -463,6 +478,7 @@ function initTv(){
     live.className='live'+(fetchOk?'':' warn');
     live.querySelector('span').textContent=DEMO?DEMO_LABEL[lang]:fetchOk?T.live:T.reconnecting;
     $('fs').textContent=document.fullscreenElement?T.exitFullscreen:T.fullscreen;
+    $('qr-title').textContent=T.qrTitle;$('qr-sub').textContent=T.qrSub;
     document.title='HABIT · '+T.inGym;
   }
   // ── La rutina del día: cada ejercicio en su cuadro, todos a la vista ───────
@@ -801,6 +817,19 @@ function initTv(){
   addEventListener('resize',relayout);
   if(narrowMq.addEventListener)narrowMq.addEventListener('change',relayout);
 
+  // ── La tele avisa que está viva (migración 160): el control enseña «conectada hace 40 s»,
+  // con qué versión, de qué tamaño y cuántos de sus videos corren en este aparato. Escribe en
+  // su propia tabla, que no despierta a nadie por Realtime. Sin la 160 falla callado.
+  async function pingSeen(){
+    if(DEMO||!key||(view!=='ok'&&view!=='off'))return;
+    const yts=[...document.querySelectorAll('iframe[data-yt]')];
+    const info={v:PANTALLA_VERSION,view,lite:LITE,fs:!!document.fullscreenElement,w:innerWidth|0,h:innerHeight|0,
+      yt:yts.length,ytOk:yts.filter(f=>f._ytDur>0).length,ua:String(navigator.userAgent||'').slice(0,200)};
+    try{await tv.rpc('gym_screen_seen_ping',{p_screen:SCREEN_ID,p_key:key,p_info:info});}catch(_){}
+  }
+  // El primero a los 20 s: tiempo para que los videos contesten.
+  if(!DEMO){setTimeout(pingSeen,20000);setInterval(pingSeen,60000);}
+
   screenBehaviour(refresh);
   render();
   refresh();
@@ -851,7 +880,14 @@ const CONTROL_TEXT={
     reloading:'La tele se va a recargar',rotated:'Llave nueva: abre la dirección nueva en la tele',
     copied:'Dirección copiada',copyManual:'Selecciónala y cópiala',
     casting:'Transmitir entrenos',castOn:'Permitido',castOff:'Apagado',
-    castHelp:n=>'Con reserva en curso, un socio puede pasar su entreno en vivo a la tele desde la hoja de entreno (por ahora en HABIT Crew). Ahora transmiten: '+n+'.',
+    castHelp:n=>'Con reserva en curso, un socio puede pasar su entreno en vivo a la tele desde Inicio o desde la hoja de entreno, en HABIT y en HABIT Crew. Ahora transmiten: '+n+'.',
+    tv:'La tele',tvOnline:a=>'Conectada · '+a,tvStale:a=>'Sin señal desde '+a,tvNever:'Todavía no se ha conectado',
+    tvNeverHelp:'Abre la dirección de abajo en el aparato de la tele. Cuando esté abierta, aquí verás si sigue conectada.',
+    tvStaleHelp:'Puede estar apagada, sin internet o con el navegador cerrado.',
+    ago:s=>s<60?'hace '+s+' s':s<3600?'hace '+Math.round(s/60)+' min':s<86400?'hace '+Math.round(s/3600)+' h':'hace '+Math.round(s/86400)+' d',
+    tvVer:v=>'versión '+v,tvOld:'(se pone al día sola en 15 min)',tvOff:'muestra la hora: la pantalla está apagada',
+    tvVideos:(ok,n)=>'videos: '+ok+' de '+n+' corriendo',tvVideosHelp:'Si los videos no corren en esa tele, ábrela con &lite al final de la dirección: enseña fotos.',
+    tvFs:'pantalla completa',tvNoFs:'sin pantalla completa',tvLite:'modo fotos (&lite)',
     castOffHelp:'Nadie puede pasar su entreno a la tele. Apagarlo quita a quien esté transmitiendo.',
     castOnDone:'Transmisiones permitidas',castOffDone:'Transmisiones apagadas',
     daily:'Rutina del día',dailyAuto:'Automática: rota las básicas',
@@ -872,7 +908,14 @@ const CONTROL_TEXT={
     reloading:'The TV will reload',rotated:'New key: open the new address on the TV',
     copied:'Address copied',copyManual:'Select it and copy it',
     casting:'Live workouts',castOn:'Allowed',castOff:'Off',
-    castHelp:n=>'During their booking, a member can put their live workout on the TV from the workout sheet (HABIT Crew for now). Live right now: '+n+'.',
+    castHelp:n=>'During their booking, a member can put their live workout on the TV from Home or from the workout sheet, in HABIT and HABIT Crew. Live right now: '+n+'.',
+    tv:'The TV',tvOnline:a=>'Connected · '+a,tvStale:a=>'No signal since '+a,tvNever:'Hasn’t connected yet',
+    tvNeverHelp:'Open the address below on the TV device. Once it’s open, you’ll see here whether it stays connected.',
+    tvStaleHelp:'It may be off, offline, or its browser may be closed.',
+    ago:s=>s<60?s+' s ago':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago',
+    tvVer:v=>'version '+v,tvOld:'(updates itself within 15 min)',tvOff:'showing the time: the screen is off',
+    tvVideos:(ok,n)=>'videos: '+ok+' of '+n+' playing',tvVideosHelp:'If videos don’t play on that TV, open it with &lite at the end of the address: it shows photos.',
+    tvFs:'full screen',tvNoFs:'not full screen',tvLite:'photo mode (&lite)',
     castOffHelp:'Nobody can put their workout on the TV. Turning it off removes whoever is live.',
     castOnDone:'Live workouts allowed',castOffDone:'Live workouts off',
     daily:'Workout of the day',dailyAuto:'Automatic: rotates the basic routines',
@@ -889,7 +932,7 @@ function initControl(){
   $('live').style.display='none';
   $('clock').style.display='none';
   const main=$('main');
-  let screen=null,msg='',msgErr=false,dailyOpts=null;
+  let screen=null,msg='',msgErr=false,dailyOpts=null,health=undefined;
 
   async function load(){
     const{data:{session}}=await tv.auth.getSession();
@@ -904,14 +947,47 @@ function initControl(){
     // Sin la 156 no hay rutina del día que elegir: la sección no sale.
     const o=await tv.rpc('gym_screen_daily_options',{p_screen:SCREEN_ID});
     dailyOpts=o.error?null:o.data;
+    await loadHealth();
     paint();
   }
+  // Si la tele está viva (migración 160). Sin la 160 la sección no sale (health se queda undefined).
+  async function loadHealth(){
+    const{data,error}=await tv.rpc('gym_screen_health',{p_screen:SCREEN_ID});
+    health=error?undefined:(data||null);
+  }
+  function healthHtml(){
+    if(health===undefined)return '';
+    if(!health||!health.seen_at)return '<div class="box" id="ctl-health"><div class="row"><span>'+esc(C.tv)+'</span><span class="pill">'+esc(C.tvNever)+'</span></div><p>'+esc(C.tvNeverHelp)+'</p></div>';
+    const secs=Math.max(0,Math.round((Date.parse(health.now)-Date.parse(health.seen_at))/1000));
+    const alive=secs<180;
+    const facts=[];
+    if(health.view==='off')facts.push(C.tvOff);
+    if(health.version)facts.push(C.tvVer(health.version)+(health.version!==PANTALLA_VERSION?' '+C.tvOld:''));
+    if(health.width&&health.height)facts.push(health.width+'×'+health.height);
+    facts.push(health.fullscreen?C.tvFs:C.tvNoFs);
+    if(health.lite)facts.push(C.tvLite);
+    else if(health.yt_total)facts.push(C.tvVideos(health.yt_ok|0,health.yt_total|0));
+    const videosBad=!health.lite&&health.yt_total>0&&(health.yt_ok|0)<health.yt_total;
+    return '<div class="box" id="ctl-health"><div class="row"><span>'+esc(C.tv)+'</span><span class="pill '+(alive?'on':'warn')+'">'
+      +esc(alive?C.tvOnline(C.ago(secs)):C.tvStale(C.ago(secs)))+'</span></div>'
+      +'<p>'+esc(facts.join(' · '))+'</p>'
+      +(alive?'':'<p>'+esc(C.tvStaleHelp)+'</p>')
+      +(alive&&videosBad?'<p>'+esc(C.tvVideosHelp)+'</p>':'')+'</div>';
+  }
+  // Cada 30 s, solo esa caja: repintar todo cerraría el selector de rutina si está abierto.
+  setInterval(async()=>{
+    if(!screen||document.hidden)return;
+    await loadHealth();
+    const box=$('ctl-health'),html=healthHtml();
+    if(box&&html)box.outerHTML=html;
+  },30000);
   function paintMsgOnly(title,sub){main.innerHTML='<div class="ctl"><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p></div>';}
   function paintNoAdmin(){paintMsgOnly(C.noAdmin,C.noAdminSub);}
   function tvUrl(){return location.origin+'/pantalla?k='+encodeURIComponent(screen.access_key);}
   function paint(){
     const on=screen.mode==='on';
     main.innerHTML='<div class="ctl">'
+      +healthHtml()
       +'<div class="box"><div class="row"><span>'+esc(C.screen)+'</span><span class="seg"><button data-c="mode" data-v="on" class="'+(on?'on':'')+'">'+esc(C.on)+'</button><button data-c="mode" data-v="off" class="'+(on?'':'on')+'">'+esc(C.off)+'</button></span></div>'
       +'<p>'+esc(on?C.onHelp:C.offHelp)+'</p></div>'
       +(screen.casting==null?'':'<div class="box"><div class="row"><span>'+esc(C.casting)+'</span><span class="seg"><button data-c="casting" data-v="1" class="'+(screen.casting?'on':'')+'">'+esc(C.castOn)+'</button><button data-c="casting" data-v="0" class="'+(screen.casting?'':'on')+'">'+esc(C.castOff)+'</button></span></div>'

@@ -103,6 +103,9 @@
       goSet: '¡A la serie!',
       setOf: (i, n) => 'Serie ' + i + ' de ' + n,
       // La rutina del día (migración 156)
+      // El QR de la tele: lleva a HABIT → Pantalla del gym
+      qrTitle: 'Sal en la pantalla',
+      qrSub: 'Escanea con tu cel',
       daily: 'Rutina del día',
       dailyCount: (n) => n === 1 ? '1 ejercicio' : n + ' ejercicios'
     },
@@ -173,6 +176,8 @@
       restPaused: 'Paused',
       goSet: 'Next set!',
       setOf: (i, n) => 'Set ' + i + ' of ' + n,
+      qrTitle: 'Be on the screen',
+      qrSub: 'Scan with your phone',
       daily: 'Workout of the day',
       dailyCount: (n) => n === 1 ? '1 exercise' : n + ' exercises'
     }
@@ -683,6 +688,26 @@
     if (activeSession()) { state.castAfterStart = 0; startCast(); }
   }
 
+  // ── Desde el QR de la tele (?pantalla=1): abrir el ajuste directo ────────
+  // El QR lleva a /app?pantalla=1. Si no hay sesión, la marca espera en la dirección hasta
+  // que la persona entra; entonces se abre la hoja de Perfil → Pantalla del gym y se quita.
+  let qrPending = !!(global.location && /[?&]pantalla=1(&|$)/.test(global.location.search || ''));
+  function maybeOpenFromQr() {
+    if (!qrPending || !state.ready) return;
+    const main = doc.getElementById('s-main');
+    if (!main || !main.classList.contains('active')) return;
+    if (doc.querySelector('.confirm-overlay.show, .hscr-overlay.open')) return;
+    qrPending = false;
+    try {
+      const u = new URL(global.location.href);
+      u.searchParams.delete('pantalla');
+      global.history.replaceState(global.history.state, '', u.pathname + u.search + u.hash);
+    } catch (_) {}
+    if (state.off) return;
+    state.invited = true; // la invitación de Inicio ya no hace falta
+    openSheet(false);
+  }
+
   let tickT = null, wasOnPerfil = false, wasOnInicio = false;
   const INICIO_RELOAD_MS = 60e3;
   function tick(force) {
@@ -705,7 +730,7 @@
         paintCastButton();
         paintInicioCard();
         // Un respiro después de entrar: que la app termine de pintar Inicio antes de la hoja.
-        setTimeout(maybeInvite, 1800);
+        setTimeout(() => { maybeOpenFromQr(); maybeInvite(); }, 1800);
       }
     }, force ? 0 : 400);
   }

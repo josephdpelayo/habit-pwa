@@ -251,4 +251,23 @@ assert.ok(/revoke all on function public\.gym_screen_state\(text, text\) from pu
 assert.ok(tvPage.includes('enablejsapi=1') && tvPage.includes("func:'seekTo'"), 'un Short vuelve al inicio sin recargarse');
 assert.ok(tvPage.includes("if(!/^https:\\/\\/www\\.youtube(-nocookie)?\\.com$/.test(e.origin))return;"), 'la tele solo oye mensajes de YouTube');
 
+// ── El QR para apuntarse y saber que la tele está viva (migración 160) ───
+{
+  const qrUrl = (read('scripts/make-qr.py').match(/QR_URL = '([^']+)'/) || [])[1];
+  assert.ok(qrUrl && /\/app\?pantalla=1$/.test(qrUrl), 'el QR lleva a HABIT con ?pantalla=1');
+  const qrSvg = read('icons/qr-pantalla.svg');
+  assert.ok(qrSvg.includes('<title>' + qrUrl + '</title>'), 'icons/qr-pantalla.svg está generado con la dirección de make-qr.py (vuelve a correrlo si cambia)');
+  assert.ok(tvPage.includes('/icons/qr-pantalla.svg?v=' + version), 'la tele pide el QR con la versión de sw.js');
+  assert.ok(/pantalla=1/.test(read('habit-screen.js')) && read('habit-screen.js').includes('maybeOpenFromQr'), 'la app abre el ajuste al llegar desde el QR');
+  for (const l of ['es', 'en']) assert.ok(H.TEXT[l].qrTitle && H.TEXT[l].qrSub, l + ': textos del QR');
+}
+const sql160 = read('migrations/160_gym_screen_seen.sql');
+const anon160 = [...sql160.matchAll(/grant execute on function ([\w.]+)\([^)]*\) to ([^;]+);/g)].filter((m) => /\banon\b/.test(m[2])).map((m) => m[1]);
+assert.deepEqual(anon160, ['public.gym_screen_seen_ping'], 'anon solo puede avisar que la tele está viva, con su llave');
+assert.ok(/grant execute on function public\.gym_screen_health\(text\) to authenticated;/.test(sql160) && /NOT_ADMIN/.test(sql160), 'el estado de la tele solo lo lee un admin');
+assert.ok(/revoke all on public\.gym_screen_seen from public, anon, authenticated;/.test(sql160) && /enable row level security/.test(sql160), 'nadie lee la tabla directo');
+assert.ok(/v_screen\.access_key <> p_key then return false/.test(sql160), 'sin la llave no se escribe');
+assert.ok(!/gym_screen_bump|gym_screen_pings/.test(sql160.replace(/^--.*$/gm, '')), 'avisar no despierta a la tele por Realtime');
+assert.ok(tvPage.includes("tv.rpc('gym_screen_seen_ping'") && tvPage.includes("tv.rpc('gym_screen_health'"), 'la tele avisa y el control lo lee');
+
 console.log('check-screen: ok');

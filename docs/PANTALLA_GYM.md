@@ -254,3 +254,8 @@ personal.
   ve casi siempre el reloj. Medir en Admin cuántos la activaron en las primeras dos semanas.
 - La llave de la tele está escrita en el aparato: si sale del gym (foto de la URL), se cambia
   desde el control.
+
+**QR y estado de la tele (1 dic 2026, migración 160).** Un QR en la tele lleva a HABIT →
+Pantalla del gym para que la gente se apunte, y el control enseña si la tele está conectada,
+con qué versión y si le corren los videos. Detalle en CLAUDE.md.
+

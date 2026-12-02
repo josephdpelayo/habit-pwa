@@ -1241,6 +1241,24 @@ entera; con más gente, cada quien en su tarjeta en vivo.
   aparecen unos segundos después de cada vuelta: eso no se quita con YouTube, solo con
   demostraciones propias (GIF/MP4 o `skill-anim`).
 
+**El QR y saber que la tele está viva (1 dic 2026, migración 160).**
+- **QR para apuntarse**: abajo a la derecha de la tele, «Sal en la pantalla · Escanea con tu cel»
+  (`HabitScreen.TEXT.qrTitle/qrSub`). Es un archivo, `icons/qr-pantalla.svg`, generado por
+  `scripts/make-qr.py` (un generador QR propio, sin paquetes: modo byte, corrección M), con
+  `QR_URL = …/app?pantalla=1`; cambiar la dirección pide volver a correrlo, y la prueba revisa
+  que el SVG diga esa dirección. Se lee con `BarcodeDetector` desde 82 px. `?noqr` lo quita. En
+  la app, `habit-screen.js` ve `?pantalla=1` al cargar, espera a que haya sesión y `#s-main`, abre
+  la hoja de Perfil → Pantalla del gym (`maybeOpenFromQr`) y quita el parámetro.
+- **La tele avisa cada minuto** (`gym_screen_seen_ping(screen, key, info)`, el primero a los
+  20 s): versión, qué enseña (`ok`/`off`), tamaño, pantalla completa, `&lite` y cuántos de sus
+  YouTube contestaron (`yt_ok` de `yt_total`). Va a su propia tabla, `gym_screen_seen`, y no a
+  `gym_screens` ni a `gym_screen_pings`, que despiertan a la tele por Realtime: una tele que
+  escribe cada minuto se despertaría a sí misma. Escribe como mucho cada 20 s y solo con la
+  llave. El control lo lee con `gym_screen_health` (solo admin) y enseña arriba «Conectada ·
+  hace 40 s» o «Sin señal desde hace 25 min» (3 min de margen), con la versión, el tamaño, la
+  pantalla completa y los videos; si no le corren, sugiere `&lite`. Se refresca cada 30 s sin
+  repintar el resto (el selector de rutina).
+
 ## Entrena con David: las clases las abre David (27 nov 2026, migración 157)
 
 Hasta la 155 cada día de clase con David era una migración (fechas en `david_pilot_is_day()`,
