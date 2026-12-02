@@ -214,4 +214,30 @@ assert.ok(tvPage.includes("tv.rpc('gym_screen_daily'"), 'la tele pide la rutina 
 assert.ok(/pointer-events:none/.test(tvPage), 'los videos no reaccionan a un cursor');
 assert.ok(tvPage.includes('youtube-nocookie.com/embed/'), 'YouTube sin cookies');
 
+// ── Elegir rutina y verla en grande (migración 158) ──────────────────────
+const sql158 = read('migrations/158_gym_screen_cast_media.sql');
+const anon158 = [...sql158.matchAll(/grant execute on function ([\w.]+)\([^)]*\) to ([^;]+);/g)].filter((m) => /\banon\b/.test(m[2])).map((m) => m[1]).sort();
+assert.deepEqual(anon158, ['public.gym_screen_daily', 'public.gym_screen_state'], 'anon sigue con solo las dos funciones de la tele');
+for (const fn of ['gym_screen_media', 'gym_screen_cast_media', 'gym_screen_daily', 'gym_screen_state']) {
+  assert.ok(new RegExp(`revoke all on function public\\.${fn}\\([^)]*\\) from public, anon, authenticated;`).test(sql158), fn + ' empieza sin permisos');
+}
+assert.ok(/'media', public\.gym_screen_media\(e\)/.test(sql158), 'la rutina del día y la de quien transmite ordenan las demostraciones con la misma función');
+assert.ok(/'media', case when v\.casting then public\.gym_screen_cast_media/.test(sql158), 'las demostraciones solo van con quien transmite');
+assert.ok(/_idx_' \|\| \(o - 1\)/.test(sql158) && /board_id \+ '_idx_' \+ i/.test(read('habit-screen.js')), 'la llave de un ejercicio sin id es la misma en la base y en la tele');
+assert.ok(!/'note'|e->'note'|e->>'note'/.test(sql158), 'no manda las notas del coach');
+// La ventana en que la tarjeta de Inicio ofrece elegir rutina: de 10 min antes a 15 min después.
+{
+  const w = H.bookingWindows([{ ds: '2026-12-01', start_idx: 36, slots_used: 3 }]); // 18:00–19:30 en Mazatlán
+  const at = (hm) => Date.parse('2026-12-01T' + hm + ':00-07:00');
+  assert.equal(H.inWindow(w, at('17:49')), false);
+  assert.equal(H.inWindow(w, at('17:50')), true);
+  assert.equal(H.inWindow(w, at('19:44')), true);
+  assert.equal(H.inWindow(w, at('19:45')), false);
+  assert.equal(H.inWindow(H.bookingWindows([{ ds: '2026-12-01', start_idx: 36, slots_used: null }]), at('19:40')), true, 'sin slots_used, 90 min');
+  assert.equal(H.inWindow([], at('18:00')), false);
+}
+for (const l of ['es', 'en']) for (const k of ['cardPick', 'cardPickBtn', 'cardSession', 'cardSessionBtn', 'cardOn', 'cardStop']) assert.ok(H.TEXT[l][k], `${l}: ${k}`);
+for (const html of Object.values(apps)) assert.ok(/<div id="v-inicio"[^>]*>\s*<div class="scroll-area">[\s\S]{0,200}<div id="access-main"><\/div>/.test(html), 'la tarjeta va junto a la de la puerta en Inicio');
+assert.ok(tvPage.includes('isSoloLive') && tvPage.includes('liveStageHtml'), 'la tele pone en grande la rutina de quien transmite sola');
+
 console.log('check-screen: ok');

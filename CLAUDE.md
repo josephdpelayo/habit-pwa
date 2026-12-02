@@ -1207,6 +1207,29 @@ gym de circuito.
   la enseña con las figuras de `skill-anim`. En el control, «Rutina del día»: Automática o una
   de las básicas.
 
+**Elegir la rutina y verla en grande (1 dic 2026, migración 158).** Joseph: con su reserva
+corriendo, el socio elige qué rutina sale en la tele; si está sola en pantalla, ocupa la tele
+entera; con más gente, cada quien en su tarjeta en vivo.
+- **Elegir la rutina es empezar el entreno con ella**: no hay tabla nueva. `habit-screen.js`
+  pone en Inicio, junto a la tarjeta de la puerta (`#inicio-screen-card` tras `#access-main`), una
+  tarjeta durante la reserva (`bookingWindows`/`inWindow`: 10 min antes a 15 min después, como
+  `gym_screen_booking_end`). «Elegir rutina» abre la hoja con que la app empieza un entreno
+  (`doorTrainingPrompt('push')` en HABIT; en Crew, que no la tiene, `openCoachBoardPicker('start')`)
+  y en cuanto existe la sesión se transmite sola (`castAfterStart`, 5 min de margen). Con un
+  entreno ya abierto el botón es «Pasar a la tele»; transmitiendo, «Quitar». El servidor sigue
+  decidiendo (`start_gym_cast`): la tarjeta solo decide cuándo ofrecerlo.
+- **En grande**: si en la tele hay una sola persona en el gym y transmite (`isSoloLive`), su
+  rutina va en la zona `#dv` con el mismo acomodo que la rutina del día (`liveStageHtml`): cada
+  ejercicio con su demostración, el de ahora resaltado, lo hecho palomeado, puntos por serie y
+  su descanso arriba. Se rehace solo si cambia la lista o los videos; cada serie se actualiza en
+  su lugar (`updateLiveStage`). Los estados `resting`/`stale` ahora van en cualquier
+  `[data-live]`, no solo en `.card`.
+- **Las demostraciones** solo las manda `gym_screen_state` para quien transmite (`media`:
+  `{ex_key: [candidatas]}`, `gym_screen_cast_media`), con la llave de `effectiveExercises` (el
+  `id` del ejercicio o `<rutina>_idx_<n>`). El orden de candidatas vive en una sola función,
+  `gym_screen_media(ejercicio)`, que ahora usa también `gym_screen_daily`.
+- `/pantalla?demo=vivo` enseña a Ana sola en el gym, en grande.
+
 ## Entrena con David: las clases las abre David (27 nov 2026, migración 157)
 
 Hasta la 155 cada día de clase con David era una migración (fechas en `david_pilot_is_day()`,

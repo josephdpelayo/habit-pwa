@@ -21,7 +21,9 @@
   // Transmitir lee la sesión en curso, la serie que toca y el descanso tal como los lleva la
   // hoja de entreno (variables de nivel superior de las apps; se leen por nombre, no por window).
   const APP_GLOBALS = ['sb', 'sbUser', 'toast', 'IS_CREW', 'activeCoachingSession', 'wsFocusSet',
-    'wsPausedAt', 'wsRestEndAt', 'wsRestFrozen', 'wsRestTotal', 'wsRestSec'];
+    'wsPausedAt', 'wsRestEndAt', 'wsRestFrozen', 'wsRestTotal', 'wsRestSec',
+    // Elegir la rutina desde Inicio (158): la misma hoja con que la app empieza un entreno.
+    'doorTrainingPrompt', 'loadMyRoutinesSb', 'openCoachBoardPicker', 'sv', 'rutTab'];
   // Dónde se puede transmitir. Fase 2 empezó en Crew; HABIT se encendió aquí (fase 3, 27 nov
   // 2026) sin tocar app.html, que ya cargaba este módulo.
   const CAST_IN = { crew: true, habit: true };
@@ -74,11 +76,18 @@
       cast: 'Pantalla',
       casting: 'En pantalla',
       castTitle: 'Pasar tu entreno a la pantalla',
-      castBody: 'Mientras dure este entreno, la tele del gym enseña tu nombre (así: «Ana P.»), tu rutina, la serie que estás haciendo y tu descanso. Se quita sola al terminar, o cuando la quites aquí.',
+      castBody: 'Mientras dure este entreno, la tele del gym enseña tu nombre (así: «Ana P.»), tu rutina, la serie que estás haciendo y tu descanso. Si no hay nadie más en pantalla, tu rutina ocupa toda la tele con el video de cada ejercicio. Se quita sola al terminar, o cuando la quites aquí.',
       castGo: 'Pasar a la pantalla',
       castCancel: 'Ahora no',
       castStarted: 'Tu entreno ya sale en la pantalla del gym',
       castStopped: 'Ya no sales en la pantalla',
+      // La tarjeta de Inicio durante la reserva (158)
+      cardPick: 'Elige qué rutina se ve en la tele mientras entrenas.',
+      cardPickBtn: 'Elegir rutina',
+      cardSession: 'Pasa a la tele el entreno que llevas.',
+      cardSessionBtn: 'Pasar a la tele',
+      cardOn: 'Tu entreno sale en la pantalla del gym',
+      cardStop: 'Quitar',
       castErr: {
         NO_BOOKING: 'Solo se puede durante tu reserva en el gym.',
         SCREEN_OFF: 'La pantalla del gym no está recibiendo entrenos ahora.',
@@ -139,11 +148,17 @@
       cast: 'Screen',
       casting: 'On screen',
       castTitle: 'Put your workout on the screen',
-      castBody: 'For this workout, the gym TV shows your name (like “Ana P.”), your routine, the set you’re on and your rest. It comes off by itself when you finish, or when you take it off here.',
+      castBody: 'For this workout, the gym TV shows your name (like “Ana P.”), your routine, the set you’re on and your rest. If nobody else is on the screen, your routine fills the whole TV with each exercise’s video. It comes off by itself when you finish, or when you take it off here.',
       castGo: 'Put it on the screen',
       castCancel: 'Not now',
       castStarted: 'Your workout is on the gym screen',
       castStopped: 'You’re off the screen',
+      cardPick: 'Choose which workout shows on the TV while you train.',
+      cardPickBtn: 'Choose workout',
+      cardSession: 'Put the workout you’re doing on the TV.',
+      cardSessionBtn: 'Put it on the TV',
+      cardOn: 'Your workout is on the gym screen',
+      cardStop: 'Remove',
       castErr: {
         NO_BOOKING: 'Only during your booking at the gym.',
         SCREEN_OFF: 'The gym screen isn’t taking workouts right now.',
@@ -292,10 +307,25 @@
     return null;
   }
 
+  // La ventana en que una reserva deja transmitir: de 10 min antes a 15 min después, la misma
+  // de gym_screen_booking_end (153). El servidor decide; esto solo es para enseñar la tarjeta.
+  function bookingWindows(rows) {
+    return (Array.isArray(rows) ? rows : []).filter((b) => b && b.ds && b.start_idx != null).map((b) => {
+      const midnight = Date.parse(b.ds + 'T00:00:00Z') + MAZ_OFFSET_MS;
+      const start = midnight + (b.start_idx | 0) * 30 * 60e3;
+      const end = midnight + ((b.start_idx | 0) + Math.max(parseInt(b.slots_used, 10) || 3, 1)) * 30 * 60e3;
+      return { from: start - 10 * 60e3, to: end + 15 * 60e3 };
+    });
+  }
+  function inWindow(windows, now) {
+    const t = now == null ? Date.now() : +now;
+    return (windows || []).some((w) => t >= w.from && t < w.to);
+  }
+
   function mazDs(date) { return new Date((date ? +date : Date.now()) - MAZ_OFFSET_MS).toISOString().slice(0, 10); }
   function addDays(ds, n) { const d = new Date(ds + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 
-  const api = { APP_GLOBALS, CAST_IN, SCREEN_ID, TEXT, T, lang, setsByKey, effectiveExercises, plannedSetCount, progress, targetLabel, mazDs, addDays, youtubeId, driveId, mediaKindOf, pickMedia };
+  const api = { APP_GLOBALS, CAST_IN, SCREEN_ID, TEXT, T, lang, setsByKey, effectiveExercises, plannedSetCount, progress, targetLabel, mazDs, addDays, youtubeId, driveId, mediaKindOf, pickMedia, bookingWindows, inWindow };
 
   // ── En las apps: el ajuste de Perfil y la invitación ─────────────────────
   // Solo donde hay app: la tele no tiene Perfil ni sesión de socio.
@@ -304,12 +334,12 @@
   const say = (msg, kind) => { try { if (typeof toast === 'function') toast(msg, kind); } catch (_) {} }; // eslint-disable-line no-undef
 
   const state = { uid: null, loadedAt: 0, loading: null, ready: false, off: true, pref: null, isMember: false, upcoming: false, invited: false,
-    castOpen: true, casting: false, castSchedule: null };
+    castOpen: true, casting: false, castSchedule: null, windows: [], castAfterStart: 0 };
   const RELOAD_MS = 5 * 60e3;
 
   function reset(uid) {
     Object.assign(state, { uid, loadedAt: 0, loading: null, ready: false, off: true, pref: null, isMember: false, upcoming: false, invited: false,
-      castOpen: true, casting: false, castSchedule: null });
+      castOpen: true, casting: false, castSchedule: null, windows: [], castAfterStart: 0 });
   }
 
   async function load(force) {
@@ -330,11 +360,15 @@
         if (!state.off && castHere()) await loadOwnCast(client);
         if (state.off) { state.ready = true; return true; }
         const today = mazDs();
-        const [pref, bk] = await Promise.all([
+        const [pref, bk, todays] = await Promise.all([
           client.from('gym_screen_prefs').select('visibility,asked_at').eq('user_id', user.id).maybeSingle(),
           client.from('bookings').select('ds').eq('user_id', user.id).neq('status', 'cancelled')
-            .gte('ds', addDays(today, -120)).order('ds', { ascending: false }).limit(1)
+            .gte('ds', addDays(today, -120)).order('ds', { ascending: false }).limit(1),
+          // Las reservas de hoy: durante una, Inicio ofrece elegir qué rutina sale en la tele.
+          castHere() ? client.from('bookings').select('ds,start_idx,slots_used').eq('user_id', user.id)
+            .eq('ds', today).neq('status', 'cancelled') : Promise.resolve({ data: [] })
         ]);
+        state.windows = todays.error ? [] : bookingWindows(todays.data);
         state.pref = pref.error ? null : (pref.data || null);
         const last = !bk.error && bk.data && bk.data[0] ? bk.data[0].ds : null;
         // Solo a quien entrena en el gym: una cuenta de Crew sin reservas nunca sale en la tele.
@@ -589,6 +623,64 @@
     btn.innerHTML = CAST_ICON + '<span>' + esc(state.casting ? t.casting : t.cast) + '</span>';
   }
 
+  // ── La tarjeta de Inicio (158): durante la reserva, elegir qué rutina sale en la tele ──
+  // Elegir la rutina es empezar el entreno con ella —con la misma hoja de la app— y en cuanto
+  // la sesión existe se pasa sola a la pantalla. Con un entreno ya abierto, es un toque.
+  const CAST_AFTER_START_MS = 5 * 60e3;
+  function paintInicioCard() {
+    if (!doc) return;
+    const anchor = doc.getElementById('access-main');
+    const inicio = doc.getElementById('v-inicio');
+    if (!anchor || !inicio || !inicio.contains(anchor)) return;
+    let card = doc.getElementById('inicio-screen-card');
+    const show = castHere() && state.ready && !state.off
+      && (state.casting || (state.castOpen && inWindow(state.windows)));
+    if (!show) { if (card) { card.hidden = true; card.dataset.mark = ''; } return; }
+    if (!card) {
+      ensureCss();
+      card = doc.createElement('div');
+      card.id = 'inicio-screen-card';
+      anchor.parentNode.insertBefore(card, anchor.nextSibling);
+    }
+    card.hidden = false;
+    const t = T(), mode = state.casting ? 'on' : activeSession() ? 'session' : 'pick';
+    const mark = mode + ':' + lang();
+    if (card.dataset.mark === mark) return;
+    card.dataset.mark = mark;
+    card.className = 'hscr-card' + (mode === 'on' ? ' on' : '');
+    const text = mode === 'on' ? t.cardOn : mode === 'session' ? t.cardSession : t.cardPick;
+    const btn = mode === 'on'
+      ? '<button type="button" class="hscr-card-btn ghost" data-scr="cast-stop">' + esc(t.cardStop) + '</button>'
+      : '<button type="button" class="hscr-card-btn" data-scr="cast-inicio">' + esc(mode === 'session' ? t.cardSessionBtn : t.cardPickBtn) + '</button>';
+    card.innerHTML = '<span class="hscr-card-ic">' + CAST_ICON + '</span>'
+      + '<div class="hscr-card-tx"><b>' + esc(t.section) + '</b><span>' + esc(text) + '</span></div>' + btn;
+  }
+  function castFromInicio() {
+    if (state.casting) return;
+    if (activeSession()) { startCast(); return; }
+    state.castAfterStart = Date.now() + CAST_AFTER_START_MS;
+    openRoutineChooser();
+  }
+  // La hoja con que la app empieza un entreno: en HABIT la de «¿Qué entrenas hoy?» (lo de hoy,
+  // repetir el último, otra rutina); en Crew, que no la tiene, la lista de rutinas.
+  async function openRoutineChooser() {
+    /* global doorTrainingPrompt, loadMyRoutinesSb, openCoachBoardPicker, sv, rutTab */
+    try {
+      const crew = typeof IS_CREW !== 'undefined' && !!IS_CREW;
+      if (!crew && typeof doorTrainingPrompt === 'function') { await doorTrainingPrompt('push'); return; }
+      if (typeof loadMyRoutinesSb === 'function') await loadMyRoutinesSb(false);
+      if (typeof sv === 'function') sv('rutinas');
+      if (typeof rutTab === 'function') rutTab('hoy');
+      if (typeof openCoachBoardPicker === 'function') openCoachBoardPicker('start');
+    } catch (e) { console.warn('habit-screen:', e); }
+  }
+  // Cada segundo: la sesión que se acaba de empezar desde la tarjeta se pasa a la pantalla.
+  function castPendingStart() {
+    if (!state.castAfterStart) return;
+    if (Date.now() > state.castAfterStart || state.casting) { state.castAfterStart = 0; return; }
+    if (activeSession()) { state.castAfterStart = 0; startCast(); }
+  }
+
   let tickT = null, wasOnPerfil = false;
   function tick(force) {
     clearTimeout(tickT);
@@ -602,12 +694,14 @@
       if (await load(force || enteringPerfil)) {
         paintSection();
         paintCastButton();
+        paintInicioCard();
         // Un respiro después de entrar: que la app termine de pintar Inicio antes de la hoja.
         setTimeout(maybeInvite, 1800);
       }
     }, force ? 0 : 400);
   }
 
+  let castFlow = 'sheet';
   function onClick(e) {
     const b = e.target.closest && e.target.closest('[data-scr]');
     if (!b) return;
@@ -615,12 +709,21 @@
     if (what === 'open') { e.preventDefault(); openSheet(false); }
     else if (what === 'close') { e.preventDefault(); closeSheet(); }
     else if (what === 'set') { e.preventDefault(); choose(b.getAttribute('data-v')); }
-    else if (what === 'cast') { e.preventDefault(); castTapped(); }
+    else if (what === 'cast') { e.preventDefault(); castFlow = 'sheet'; castTapped(); }
+    else if (what === 'cast-stop') { e.preventDefault(); stopCast(false); }
+    else if (what === 'cast-inicio') {
+      e.preventDefault();
+      let ok = false;
+      try { ok = global.localStorage && global.localStorage.getItem(CAST_OK_KEY) === '1'; } catch (_) {}
+      // La primera vez se explica qué se verá, igual que desde la hoja de entreno.
+      if (ok) castFromInicio(); else { castFlow = 'inicio'; openCastSheet(); }
+    }
     else if (what === 'cast-go') {
       e.preventDefault();
       try { global.localStorage && global.localStorage.setItem(CAST_OK_KEY, '1'); } catch (_) {}
       closeSheet();
-      startCast();
+      if (castFlow === 'inicio') castFromInicio(); else startCast();
+      castFlow = 'sheet';
     }
   }
 
@@ -644,6 +747,8 @@
     setInterval(() => {
       if (!castHere()) return;
       paintCastButton();
+      paintInicioCard();
+      castPendingStart();
       if (state.casting) pushLive(cast.pending);
     }, 1000);
     tick(false);
@@ -668,6 +773,17 @@
 .hscr-cast.on{background:rgba(32,212,146,.14);border-color:rgba(32,212,146,.4);color:#20d492}
 .hscr-cast.on span:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px;animation:hscrPulse 1.6s ease-in-out infinite}
 .hscr-cast[hidden]{display:none}
+.hscr-card{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:14px 14px 14px 16px;border-radius:16px;background:var(--card,#1d1f24);color:var(--white,#fff);font-family:'Inter',sans-serif}
+.hscr-card[hidden]{display:none}
+.hscr-card.on{background:rgba(32,212,146,.1);box-shadow:inset 0 0 0 1px rgba(32,212,146,.35)}
+.hscr-card-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(37,99,235,.16);color:var(--bl,#7fb0ff)}
+.hscr-card.on .hscr-card-ic{background:rgba(32,212,146,.16);color:#20d492}
+.hscr-card-ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.hscr-card-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.3}
+.hscr-card-tx b{font-size:14px;font-weight:800}
+.hscr-card-tx span{font-size:13px;color:#b9bec8}
+.hscr-card-btn{flex:none;height:36px;padding:0 14px;border-radius:11px;border:0;background:var(--blue,#2563eb);color:#fff;font:700 13px 'Inter',sans-serif;cursor:pointer;white-space:nowrap}
+.hscr-card-btn.ghost{background:rgba(255,255,255,.08);color:var(--gl,#c9ced7)}
 @keyframes hscrPulse{50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.hscr-overlay.open,.hscr-sheet,.hscr-cast.on span:before{animation:none}}`;
 

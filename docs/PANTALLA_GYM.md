@@ -224,6 +224,13 @@ HABIT es una bandera dentro de `habit-screen.js` una vez probado en Crew.
 **Encendida el 27 nov 2026** a petición de Joseph: `CAST_IN.habit = true` (versión
 20261127-3). `app.html` solo cambió la versión.
 
+**Elegir la rutina durante la reserva (1 dic 2026, migración 158).** Joseph encendió
+«Transmitir entrenos» y pidió que el socio de HABIT, con su reserva corriendo, elija qué rutina
+sale en la tele. Decidió «las dos»: sola en pantalla, su rutina ocupa la tele entera con los
+videos de cada ejercicio y lo que lleva; con más gente, su tarjeta en vivo. Se elige desde una
+tarjeta en Inicio que abre la misma hoja con que la app empieza un entreno; la sesión nueva se
+transmite sola. Detalle en CLAUDE.md.
+
 **F4 — Después**
 Emparejar con un código o QR en la tele (prueba presencia sin depender de la reserva y elige
 pantalla si hay varias), el reto oficial del día (`docs/RETOS.md` ya lo planea), iconos de
