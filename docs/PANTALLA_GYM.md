@@ -221,6 +221,9 @@ teléfono.
 No pide tocar `app.html` otra vez: el módulo ya está cargado desde F1, y encender el botón en
 HABIT es una bandera dentro de `habit-screen.js` una vez probado en Crew.
 
+**Encendida el 27 nov 2026** a petición de Joseph: `CAST_IN.habit = true` (versión
+20261127-3). `app.html` solo cambió la versión.
+
 **F4 — Después**
 Emparejar con un código o QR en la tele (prueba presencia sin depender de la reserva y elige
 pantalla si hay varias), el reto oficial del día (`docs/RETOS.md` ya lo planea), iconos de

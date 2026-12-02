@@ -22,9 +22,9 @@
   // hoja de entreno (variables de nivel superior de las apps; se leen por nombre, no por window).
   const APP_GLOBALS = ['sb', 'sbUser', 'toast', 'IS_CREW', 'activeCoachingSession', 'wsFocusSet',
     'wsPausedAt', 'wsRestEndAt', 'wsRestFrozen', 'wsRestTotal', 'wsRestSec'];
-  // Dónde se puede transmitir. Fase 2 empieza en Crew; HABIT se enciende aquí (fase 3) sin
-  // tocar app.html, que ya carga este módulo.
-  const CAST_IN = { crew: true, habit: false };
+  // Dónde se puede transmitir. Fase 2 empezó en Crew; HABIT se encendió aquí (fase 3, 27 nov
+  // 2026) sin tocar app.html, que ya cargaba este módulo.
+  const CAST_IN = { crew: true, habit: true };
   const SCREEN_ID = 'main';
   const MAZ_OFFSET_MS = 7 * 3600e3; // Mazatlán es UTC−7 todo el año (CLAUDE.md)
 

@@ -164,7 +164,7 @@ for (const [file, html] of Object.entries(apps)) {
   assert.ok(/<div id="workout-sheet" class="workout-sheet">\s*<div class="ws-bar">/.test(html), file + ': la hoja de entreno tiene su barra');
   assert.ok(html.includes('class="ws-min"'), file + ': el botón de minimizar, antes del cual va «Pantalla»');
 }
-assert.deepEqual(H.CAST_IN, { crew: true, habit: false }, 'fase 2: se transmite desde Crew; HABIT es la fase 3');
+assert.deepEqual(H.CAST_IN, { crew: true, habit: true }, 'fase 3: se transmite desde Crew y desde HABIT');
 const anon153 = [...sql153.matchAll(/grant execute on function ([\w.]+)\([^)]*\) to ([^;]+);/g)].filter((m) => /\banon\b/.test(m[2])).map((m) => m[1]);
 assert.deepEqual(anon153, ['public.gym_screen_state'], 'anon sigue sin ejecutar más que la función de la tele');
 for (const fn of ['start_gym_cast', 'update_gym_cast', 'stop_gym_cast']) {

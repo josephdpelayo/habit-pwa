@@ -1165,8 +1165,8 @@ por persona, escrita solo por `start_gym_cast` / `update_gym_cast` / `stop_gym_c
   (`habit-gym-screen-casts`, cada 5 min) borra lo vencido. `expires_at` = el menor de (último
   aviso + 20 min, fin de la reserva + 15 min): 20 min porque el teléfono se bloquea entre
   series; la tele atenúa la tarjeta («Sin señal») a los 90 s sin noticias.
-- **El teléfono** (`habit-screen.js`, solo donde `CAST_IN` lo permite: hoy Crew; HABIT es la fase
-  3 y se enciende ahí sin tocar `app.html`) pone «Pantalla» en `.ws-bar` de la hoja de entreno,
+- **El teléfono** (`habit-screen.js`, solo donde `CAST_IN` lo permite: Crew y, desde el 27 nov
+  2026 (fase 3), también HABIT, encendida ahí sin tocar `app.html`) pone «Pantalla» en `.ws-bar` de la hoja de entreno,
   explica la primera vez qué se verá (`habit_cast_ok` en localStorage), y cada segundo lee
   `wsFocusSet`, `wsRestSec()`, `wsRestTotal`, `wsPausedAt`… y **escribe solo si cambió** (la firma
   es la serie, el inicio del descanso y la pausa, no los segundos que corren; mín. 2 s entre
