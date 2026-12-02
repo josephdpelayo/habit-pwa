@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
-"""El QR de la pantalla del gym: lleva a HABIT → Pantalla del gym (?pantalla=1).
+"""Los QR de la pantalla del gym, uno por aviso de la esquina:
+  qr-pantalla.svg → HABIT → Pantalla del gym (?pantalla=1)
+  qr-reservar.svg → HABIT → Reservar (?reservar=1)
+  qr-david.svg    → HABIT → Inicio, en Entrena con David (?david=1)
 
-Un QR no cambia mientras no cambie la dirección, así que se genera una vez y se sirve como
-archivo, sin librerías en la tele. Este script es el generador (QR estándar ISO 18004, modo
+Un QR no cambia mientras no cambie la dirección, así que se generan una vez y se sirven como
+archivos, sin librerías en la tele. Este script es el generador (QR estándar ISO 18004, modo
 byte, corrección M), escrito aquí para no depender de un paquete:
 
-    python3 scripts/make-qr.py            # escribe icons/qr-pantalla.svg
+    python3 scripts/make-qr.py            # escribe los tres en icons/
 
-scripts/check-screen.js comprueba que el SVG diga la dirección de QR_URL; para comprobar que se
+scripts/check-screen.js comprueba que cada SVG diga su dirección de QRS; para comprobar que se
 lee, en Chrome: new BarcodeDetector({formats:['qr_code']}).detect(img).
 """
 import os
-import sys
 
-QR_URL = 'https://www.habittraininghub.app/app?pantalla=1'
-OUT = os.path.join(os.path.dirname(__file__), '..', 'icons', 'qr-pantalla.svg')
+BASE = 'https://www.habittraininghub.app/app'
+QRS = [
+    ('qr-pantalla.svg', BASE + '?pantalla=1'),
+    ('qr-reservar.svg', BASE + '?reservar=1'),
+    ('qr-david.svg', BASE + '?david=1'),
+]
+ICONS = os.path.join(os.path.dirname(__file__), '..', 'icons')
 
 # Versiones 1–6 con corrección M: (bloques, datos por bloque, corrección por bloque).
 BLOCKS_M = {1: (1, 16, 10), 2: (1, 28, 16), 3: (1, 44, 26), 4: (2, 32, 18), 5: (2, 43, 24), 6: (4, 27, 16)}
@@ -198,18 +205,19 @@ def build(text):
     return mod
 
 
-def svg(mod, quiet=4):
+def svg(mod, url, quiet=4):
     size = len(mod)
     n = size + quiet * 2
     path = ''.join('M%d %dh1v1h-1z' % (x + quiet, y + quiet)
                    for y in range(size) for x in range(size) if mod[y][x])
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" shape-rendering="crispEdges">'
             '<title>%s</title><rect width="%d" height="%d" fill="#fff"/>'
-            '<path fill="#060607" d="%s"/></svg>\n') % (n, n, QR_URL, n, n, path)
+            '<path fill="#060607" d="%s"/></svg>\n') % (n, n, url, n, n, path)
 
 
 if __name__ == '__main__':
-    url = sys.argv[1] if len(sys.argv) > 1 else QR_URL
-    with open(OUT, 'w') as f:
-        f.write(svg(build(url)))
-    print('escrito', os.path.normpath(OUT), 'para', url)
+    for name, url in QRS:
+        out = os.path.normpath(os.path.join(ICONS, name))
+        with open(out, 'w') as f:
+            f.write(svg(build(url), url))
+        print('escrito', out, 'para', url)

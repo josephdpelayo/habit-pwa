@@ -259,3 +259,7 @@ personal.
 Pantalla del gym para que la gente se apunte, y el control enseña si la tele está conectada,
 con qué versión y si le corren los videos. Detalle en CLAUDE.md.
 
+**Lugares libres y clases de David (1 dic 2026, migración 161).** La esquina del QR rota entre
+«Sal en la pantalla», los lugares libres de hoy (QR a Reservar) y la próxima clase de David
+con lugar (QR a su tarjeta en Inicio). Solo cuentas, nunca quién. Detalle en CLAUDE.md.
+

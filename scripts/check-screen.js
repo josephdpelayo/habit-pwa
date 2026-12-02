@@ -253,12 +253,20 @@ assert.ok(tvPage.includes("if(!/^https:\\/\\/www\\.youtube(-nocookie)?\\.com$/.t
 
 // ── El QR para apuntarse y saber que la tele está viva (migración 160) ───
 {
-  const qrUrl = (read('scripts/make-qr.py').match(/QR_URL = '([^']+)'/) || [])[1];
-  assert.ok(qrUrl && /\/app\?pantalla=1$/.test(qrUrl), 'el QR lleva a HABIT con ?pantalla=1');
-  const qrSvg = read('icons/qr-pantalla.svg');
-  assert.ok(qrSvg.includes('<title>' + qrUrl + '</title>'), 'icons/qr-pantalla.svg está generado con la dirección de make-qr.py (vuelve a correrlo si cambia)');
+  const py = read('scripts/make-qr.py');
+  const base = (py.match(/BASE = '([^']+)'/) || [])[1];
+  const qrs = [...py.matchAll(/\('(qr-[\w-]+\.svg)', BASE \+ '([^']+)'\)/g)].map((m) => [m[1], base + m[2]]);
+  assert.deepEqual(qrs.map((q) => q[0]), ['qr-pantalla.svg', 'qr-reservar.svg', 'qr-david.svg'], 'un QR por aviso de la esquina');
+  const hsSrc = read('habit-screen.js');
+  for (const [file, url] of qrs) {
+    assert.ok(/^https:\/\/www\.habittraininghub\.app\/app\?\w+=1$/.test(url), file + ' lleva a HABIT con su marca');
+    assert.ok(read('icons/' + file).includes('<title>' + url + '</title>'), 'icons/' + file + ' está generado con la dirección de make-qr.py (vuelve a correrlo si cambia)');
+    assert.ok(tvPage.includes("'" + file.replace('.svg', '') + "'"), 'la tele usa ' + file);
+    const mark = url.split('?')[1].split('=')[0];
+    assert.ok(hsSrc.includes("'" + mark + "'"), 'la app sabe qué hacer con ?' + mark + '=1');
+  }
   assert.ok(tvPage.includes('/icons/qr-pantalla.svg?v=' + version), 'la tele pide el QR con la versión de sw.js');
-  assert.ok(/pantalla=1/.test(read('habit-screen.js')) && read('habit-screen.js').includes('maybeOpenFromQr'), 'la app abre el ajuste al llegar desde el QR');
+  assert.ok(hsSrc.includes('maybeOpenFromQr'), 'la app abre lo que anuncia el QR');
   for (const l of ['es', 'en']) assert.ok(H.TEXT[l].qrTitle && H.TEXT[l].qrSub, l + ': textos del QR');
 }
 const sql160 = read('migrations/160_gym_screen_seen.sql');
@@ -269,5 +277,20 @@ assert.ok(/revoke all on public\.gym_screen_seen from public, anon, authenticate
 assert.ok(/v_screen\.access_key <> p_key then return false/.test(sql160), 'sin la llave no se escribe');
 assert.ok(!/gym_screen_bump|gym_screen_pings/.test(sql160.replace(/^--.*$/gm, '')), 'avisar no despierta a la tele por Realtime');
 assert.ok(tvPage.includes("tv.rpc('gym_screen_seen_ping'") && tvPage.includes("tv.rpc('gym_screen_health'"), 'la tele avisa y el control lo lee');
+
+// ── Lugares libres y clases de David en la esquina (migración 161) ───────
+const sql161 = read('migrations/161_gym_screen_promo.sql');
+const anon161 = [...sql161.matchAll(/grant execute on function ([\w.]+)\([^)]*\) to ([^;]+);/g)].filter((m) => /\banon\b/.test(m[2])).map((m) => m[1]);
+assert.deepEqual(anon161, ['public.gym_screen_promo'], 'la tele pide los lugares con su llave');
+assert.ok(/v_screen\.access_key <> p_key/.test(sql161), 'sin la llave no dice nada');
+assert.ok(/public\.habit_slot_state\(/.test(sql161) && /generate_series\(0, 2\)/.test(sql161), 'los lugares usan el cupo de siempre, en las tres medias horas de una reserva');
+assert.ok(/public\.david_pilot_remaining\(/.test(sql161) && /interval '32 minutes'/.test(sql161) && /c\.is_open/.test(sql161), 'las clases de David con su propio cupo, abiertas y a tiempo de pagarse');
+assert.ok(!/user_id|name|email/.test(sql161.replace(/^--.*$/gm, '')), 'solo cuentas: ningún dato de nadie');
+for (const l of ['es', 'en']) {
+  const T = H.TEXT[l];
+  assert.ok(T.promoBook && T.promoDavid && T.promoToday && T.promoTomorrow, l + ': textos de la esquina');
+  assert.ok(T.promoBookSub('19:00').includes('19:00') && T.spotsLeft(2).includes('2') && T.promoDavidSub('x', 1).includes('1'), l + ': textos con datos');
+}
+assert.ok(tvPage.includes("tv.rpc('gym_screen_promo'"), 'la tele pide los lugares');
 
 console.log('check-screen: ok');

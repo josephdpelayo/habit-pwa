@@ -1259,6 +1259,19 @@ entera; con más gente, cada quien en su tarjeta en vivo.
   pantalla completa y los videos; si no le corren, sugiere `&lite`. Se refresca cada 30 s sin
   repintar el resto (el selector de rutina).
 
+**Lugares libres y clases de David en la esquina (1 dic 2026, migración 161).** La esquina del
+QR rota cada 15 s entre tres avisos, cada uno con su QR (`scripts/make-qr.py` genera los tres;
+`?noqr` los quita): «Sal en la pantalla» (`?pantalla=1`), «Reserva tu lugar · Hoy hay lugar:
+19:00 · 19:30 (quedan 2)…» (`?reservar=1` → `sv('book')`, que manda a Membresías a quien no
+puede reservar) y «Entrena con David · mañana 07:00 · quedan 2 lugares» (`?david=1` → Inicio,
+llevando la vista a `#inicio-david-pilot`). Un aviso sin nada que decir no sale. Los datos son
+`gym_screen_promo(screen, key)`: **solo cuentas**, con las reglas de siempre en un solo lugar —
+los lugares de una hora son el mínimo de sus tres medias horas en `habit_slot_state` (cupo de
+4, bloqueos, grupales; una clase de David bloquea su hora) en las próximas seis horas de hoy, y
+las clases son las abiertas de los próximos 7 días con `david_pilot_remaining`, más de 32 min
+antes (como `david_pilot_slots`). La tele la pide cada 2 min (17 ms). `makeDemoPromo` llena la
+esquina en `?demo`.
+
 ## Entrena con David: las clases las abre David (27 nov 2026, migración 157)
 
 Hasta la 155 cada día de clase con David era una migración (fechas en `david_pilot_is_day()`,

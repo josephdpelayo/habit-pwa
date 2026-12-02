@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/habit-screen.js?v=20261201-3"></script>
+<script src="/habit-screen.js?v=20261201-4"></script>
 <!--
   La pantalla del gym (docs/PANTALLA_GYM.md, migración 152). Dos modos en el mismo archivo:
 
@@ -183,7 +183,9 @@ h1::first-letter{text-transform:uppercase}
 body.idle .fs-btn{opacity:0;pointer-events:none}
 /* ── El QR para apuntarse (abajo a la derecha) ── */
 .qr{flex:none;display:flex;align-items:center;gap:clamp(10px,1vw,18px)}
-.qr-t{display:flex;flex-direction:column;align-items:flex-end;gap:.2em;text-align:right;line-height:1.15}
+.qr-t{display:flex;flex-direction:column;align-items:flex-end;gap:.2em;text-align:right;line-height:1.15;max-width:min(44vw,760px)}
+.qr.promo .qr-t b{color:var(--bl)}
+.qr.david .qr-t b{color:var(--green)}
 .qr-t b{color:var(--white);font-size:clamp(13px,1.9vh,24px);font-weight:900}
 .qr-t span{font-size:clamp(11px,1.5vh,19px);color:var(--gray);font-weight:700}
 .qr img{display:block;width:clamp(78px,11vh,150px);height:clamp(78px,11vh,150px);border-radius:clamp(6px,.8vh,12px);background:#fff}
@@ -246,13 +248,13 @@ body.control .qr{display:none}
   </header>
   <main class="main" id="main" aria-live="polite"></main>
   <footer class="foot" id="foot"><span id="foot-t"></span>
-    <div class="qr" id="qr" hidden><div class="qr-t"><b id="qr-title"></b><span id="qr-sub"></span></div><img src="/icons/qr-pantalla.svg?v=20261201-3" alt="" width="120" height="120"></div>
+    <div class="qr" id="qr" hidden><div class="qr-t"><b id="qr-title"></b><span id="qr-sub"></span></div><img id="qr-img" src="/icons/qr-pantalla.svg?v=20261201-4" alt="" width="120" height="120"></div>
   </footer>
 </div>
 <button class="fs-btn" id="fs" type="button"></button>
 
 <script>
-const PANTALLA_VERSION='20261201-3';
+const PANTALLA_VERSION='20261201-4';
 const SUPABASE_URL='https://pmpjteuqjusbiduevbwq.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtcGp0ZXVxanVzYmlkdWV2YndxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2OTI1NjUsImV4cCI6MjA5MzI2ODU2NX0.XbMzZoo2yqtrD8znLnyo_1zDfrdJAvAPj1lqGOyXnLw';
 const SCREEN_ID='main';
@@ -312,6 +314,14 @@ function makeDemoDaily(){
     ex('Parada de manos en pared',3,'30s','parada-de-manos-en-pared',{repsType:'time'}),
     ex('Toques de hombro en pared',3,'10','toques-de-hombro-en-pared'),
     ex('Caminata en pared',3,'4','caminata-en-pared')]};
+}
+// Lugares y clases de la demostración: las próximas medias horas y una clase mañana a las 7.
+function makeDemoPromo(){
+  const now=new Date(Date.now()-7*3600e3),idx=now.getUTCHours()*2+(now.getUTCMinutes()>=30?1:0)+1;
+  const fmt=i=>String(Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'30':'00');
+  const spots=[0,1,2,3].map(k=>idx+k).filter(i=>i<48).map((i,k)=>({idx:i,time:fmt(i),free:[4,2,3,1][k]}));
+  const tomorrow=new Date(Date.now()-7*3600e3+86400e3).toISOString().slice(0,10);
+  return {ok:true,spots,david:[{ds:tomorrow,idx:14,time:'07:00',remaining:2}]};
 }
 function makeDemo(){
   const t0=Date.now(),iso=ms=>new Date(ms).toISOString(),min=60000;
@@ -385,6 +395,18 @@ function initTv(){
   // La rutina del día (migración 156): cambia una vez al día, así que se pide cada 10 min y
   // no con cada aviso. Sin la 156 se queda en null y la tele enseña el reloj como antes.
   let daily=DEMO?makeDemoDaily():null,dailyAt=0,dailySig='';
+  // Lugares libres de hoy y clases de David (migración 161), para la esquina del QR. Cambian
+  // con cada reserva, pero en la tele basta con pedirlos cada 2 min. Sin la 161, null.
+  let promo=DEMO?makeDemoPromo():null,promoAt=0;
+  const PROMO_MS=2*60000;
+  async function loadPromo(){
+    if(DEMO||!key||Date.now()-promoAt<PROMO_MS)return;
+    promoAt=Date.now();
+    try{
+      const{data:res,error}=await tv.rpc('gym_screen_promo',{p_screen:SCREEN_ID,p_key:key});
+      promo=!error&&res&&res.ok?res:null;
+    }catch(_){promoAt=0;}
+  }
   const DAILY_MS=10*60000;
   async function loadDaily(){
     if(DEMO||!key||Date.now()-dailyAt<DAILY_MS)return;
@@ -413,7 +435,7 @@ function initTv(){
     if(!res||res.ok===false){view='key';data=null;store.set(KEY_STORE,null);return;}
     skew=Date.parse(res.now)-Date.now();
     data=res;
-    if(res.mode!=='off')await loadDaily();
+    if(res.mode!=='off'){await loadDaily();await loadPromo();}
     if(res.lang&&res.lang!==lang){lang=res.lang;document.documentElement.lang=lang;}
     view=res.mode==='off'?'off':'ok';
   }
@@ -478,7 +500,7 @@ function initTv(){
     live.className='live'+(fetchOk?'':' warn');
     live.querySelector('span').textContent=DEMO?DEMO_LABEL[lang]:fetchOk?T.live:T.reconnecting;
     $('fs').textContent=document.fullscreenElement?T.exitFullscreen:T.fullscreen;
-    $('qr-title').textContent=T.qrTitle;$('qr-sub').textContent=T.qrSub;
+    paintPromo();
     document.title='HABIT · '+T.inGym;
   }
   // ── La rutina del día: cada ejercicio en su cuadro, todos a la vista ───────
@@ -816,6 +838,40 @@ function initTv(){
   const relayout=()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{peopleSig='';render();layoutDaily();},200);};
   addEventListener('resize',relayout);
   if(narrowMq.addEventListener)narrowMq.addEventListener('change',relayout);
+
+  // ── La esquina del QR: «Sal en la pantalla», lugares libres de hoy y clases de David ──
+  // Un solo QR a la vez, por turnos cada 15 s: tres QR juntos no se leen desde lejos. Cada
+  // aviso tiene el suyo (scripts/make-qr.py) y solo sale si tiene algo que decir.
+  let promoIdx=0,promoKey='';
+  function promoWhen(d){
+    const T=t(),today=H.mazDs();
+    if(d.ds===today)return T.promoToday+' '+d.time;
+    if(d.ds===H.addDays(today,1))return T.promoTomorrow+' '+d.time;
+    const wd=new Intl.DateTimeFormat(lang==='en'?'en-US':'es-MX',{weekday:'short',timeZone:'UTC'}).format(new Date(d.ds+'T12:00:00Z'));
+    return wd.replace('.','')+' '+d.time;
+  }
+  function promoPanels(){
+    const T=t(),out=[{k:'join',img:'qr-pantalla',title:T.qrTitle,sub:T.qrSub}];
+    const spots=(promo&&Array.isArray(promo.spots)?promo.spots:[]).slice(0,4);
+    if(spots.length)out.push({k:'promo',img:'qr-reservar',title:T.promoBook,
+      sub:T.promoBookSub(spots.map(x=>x.time+(x.free<4?' ('+T.spotsLeft(x.free)+')':'')).join(' · '))});
+    const dv=(promo&&Array.isArray(promo.david)?promo.david:[]).filter(d=>d.remaining>0);
+    if(dv.length)out.push({k:'david',img:'qr-david',title:T.promoDavid,sub:T.promoDavidSub(promoWhen(dv[0]),dv[0].remaining)});
+    return out;
+  }
+  function paintPromo(){
+    const panels=promoPanels(),p=panels[promoIdx%panels.length];
+    if(p.k!==promoKey){
+      promoKey=p.k;
+      $('qr').className='qr '+p.k;
+      $('qr-img').src='/icons/'+p.img+'.svg?v='+PANTALLA_VERSION;
+    }
+    if($('qr-title').textContent!==p.title)$('qr-title').textContent=p.title;
+    if($('qr-sub').textContent!==p.sub)$('qr-sub').textContent=p.sub;
+  }
+  // Los tres QR desde el principio, para que cambiar de aviso no deje la esquina en blanco.
+  ['qr-reservar','qr-david'].forEach(n=>{const i=new Image();i.src='/icons/'+n+'.svg?v='+PANTALLA_VERSION;});
+  setInterval(()=>{promoIdx++;if(view==='ok')paintPromo();},15000);
 
   // ── La tele avisa que está viva (migración 160): el control enseña «conectada hace 40 s»,
   // con qué versión, de qué tamaño y cuántos de sus videos corren en este aparato. Escribe en

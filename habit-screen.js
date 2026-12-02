@@ -106,6 +106,14 @@
       // El QR de la tele: lleva a HABIT → Pantalla del gym
       qrTitle: 'Sal en la pantalla',
       qrSub: 'Escanea con tu cel',
+      // La misma esquina, por turnos (migración 161)
+      promoBook: 'Reserva tu lugar',
+      promoBookSub: (list) => 'Hoy hay lugar: ' + list,
+      spotsLeft: (n) => n === 1 ? 'queda 1' : 'quedan ' + n,
+      promoDavid: 'Entrena con David',
+      promoDavidSub: (when, n) => when + ' · ' + (n === 1 ? 'queda 1 lugar' : 'quedan ' + n + ' lugares'),
+      promoToday: 'hoy',
+      promoTomorrow: 'mañana',
       daily: 'Rutina del día',
       dailyCount: (n) => n === 1 ? '1 ejercicio' : n + ' ejercicios'
     },
@@ -178,6 +186,13 @@
       setOf: (i, n) => 'Set ' + i + ' of ' + n,
       qrTitle: 'Be on the screen',
       qrSub: 'Scan with your phone',
+      promoBook: 'Book your spot',
+      promoBookSub: (list) => 'Spots left today: ' + list,
+      spotsLeft: (n) => n + ' left',
+      promoDavid: 'Train with David',
+      promoDavidSub: (when, n) => when + ' · ' + (n === 1 ? '1 spot left' : n + ' spots left'),
+      promoToday: 'today',
+      promoTomorrow: 'tomorrow',
       daily: 'Workout of the day',
       dailyCount: (n) => n === 1 ? '1 exercise' : n + ' exercises'
     }
@@ -688,24 +703,48 @@
     if (activeSession()) { state.castAfterStart = 0; startCast(); }
   }
 
-  // ── Desde el QR de la tele (?pantalla=1): abrir el ajuste directo ────────
-  // El QR lleva a /app?pantalla=1. Si no hay sesión, la marca espera en la dirección hasta
-  // que la persona entra; entonces se abre la hoja de Perfil → Pantalla del gym y se quita.
-  let qrPending = !!(global.location && /[?&]pantalla=1(&|$)/.test(global.location.search || ''));
+  // ── Desde los QR de la tele: abrir lo que anuncian ───────────────────────
+  // Cada QR de la esquina lleva a /app con una marca (scripts/make-qr.py):
+  //   ?pantalla=1 → la hoja de Perfil → Pantalla del gym
+  //   ?reservar=1 → Reservar (la app decide si hace falta membresía)
+  //   ?david=1    → Inicio, en la tarjeta de Entrena con David
+  // Si no hay sesión, la marca espera en la dirección hasta que la persona entra.
+  /* global sv */
+  const QR_ACTIONS = ['pantalla', 'reservar', 'david'];
+  let qrPending = (() => {
+    try {
+      const q = new URLSearchParams((global.location && global.location.search) || '');
+      return QR_ACTIONS.find((k) => q.get(k) === '1') || null;
+    } catch (_) { return null; }
+  })();
   function maybeOpenFromQr() {
     if (!qrPending || !state.ready) return;
     const main = doc.getElementById('s-main');
     if (!main || !main.classList.contains('active')) return;
     if (doc.querySelector('.confirm-overlay.show, .hscr-overlay.open')) return;
-    qrPending = false;
+    const what = qrPending;
+    qrPending = null;
     try {
       const u = new URL(global.location.href);
-      u.searchParams.delete('pantalla');
+      QR_ACTIONS.forEach((k) => u.searchParams.delete(k));
       global.history.replaceState(global.history.state, '', u.pathname + u.search + u.hash);
     } catch (_) {}
-    if (state.off) return;
-    state.invited = true; // la invitación de Inicio ya no hace falta
-    openSheet(false);
+    state.invited = true; // no encimar la invitación de Inicio
+    if (what === 'pantalla') { if (!state.off) openSheet(false); return; }
+    if (typeof sv !== 'function') return;
+    if (what === 'reservar') { sv('book'); return; }
+    sv('inicio');
+    // La tarjeta de David se pinta cuando llegan sus clases: se espera un poco y se lleva ahí.
+    let tries = 0;
+    const go = () => {
+      const card = doc.getElementById('inicio-david-pilot');
+      if (card && card.firstElementChild) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('hscr-flash');
+        setTimeout(() => card.classList.remove('hscr-flash'), 2400);
+      } else if (++tries < 10) setTimeout(go, 500);
+    };
+    go();
   }
 
   let tickT = null, wasOnPerfil = false, wasOnInicio = false;
@@ -817,6 +856,8 @@
 .hscr-card-tx b{font-size:14px;font-weight:800}
 .hscr-card-tx span{font-size:13px;color:#b9bec8}
 .hscr-card-btn{flex:none;height:36px;padding:0 14px;border-radius:11px;border:0;background:var(--blue,#2563eb);color:#fff;font:700 13px 'Inter',sans-serif;cursor:pointer;white-space:nowrap}
+.hscr-flash{animation:hscrFlash 2.4s ease both;border-radius:16px}
+@keyframes hscrFlash{0%,60%{box-shadow:0 0 0 3px var(--blue,#2563eb)}100%{box-shadow:0 0 0 0 transparent}}
 .hscr-card-btn.ghost{background:rgba(255,255,255,.08);color:var(--gl,#c9ced7)}
 @keyframes hscrPulse{50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.hscr-overlay.open,.hscr-sheet,.hscr-cast.on span:before{animation:none}}`;
