@@ -626,7 +626,9 @@
   // ── La tarjeta de Inicio (158): durante la reserva, elegir qué rutina sale en la tele ──
   // Elegir la rutina es empezar el entreno con ella —con la misma hoja de la app— y en cuanto
   // la sesión existe se pasa sola a la pantalla. Con un entreno ya abierto, es un toque.
-  const CAST_AFTER_START_MS = 5 * 60e3;
+  // Elegir rutina y empezar es un toque o dos; si en 2 min no empezó, se olvida (no se pasa a
+  // la tele un entreno que empezó después por otro camino).
+  const CAST_AFTER_START_MS = 2 * 60e3;
   function paintInicioCard() {
     if (!doc) return;
     const anchor = doc.getElementById('access-main');
@@ -681,7 +683,8 @@
     if (activeSession()) { state.castAfterStart = 0; startCast(); }
   }
 
-  let tickT = null, wasOnPerfil = false;
+  let tickT = null, wasOnPerfil = false, wasOnInicio = false;
+  const INICIO_RELOAD_MS = 60e3;
   function tick(force) {
     clearTimeout(tickT);
     tickT = setTimeout(async () => {
@@ -691,7 +694,13 @@
       // Al entrar a Perfil se vuelve a leer (otro teléfono pudo cambiarlo); quedarse ahí no.
       const enteringPerfil = onPerfil && !wasOnPerfil;
       wasOnPerfil = onPerfil;
-      if (await load(force || enteringPerfil)) {
+      // Al volver a Inicio también, como mucho cada minuto: quien acaba de reservar ve la tarjeta
+      // de la pantalla sin esperar los 5 min de siempre.
+      const inicio = doc.getElementById('v-inicio');
+      const onInicio = !!(inicio && inicio.classList.contains('active'));
+      const enteringInicio = onInicio && !wasOnInicio && Date.now() - state.loadedAt > INICIO_RELOAD_MS;
+      wasOnInicio = onInicio;
+      if (await load(force || enteringPerfil || enteringInicio)) {
         paintSection();
         paintCastButton();
         paintInicioCard();

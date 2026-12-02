@@ -240,4 +240,15 @@ for (const l of ['es', 'en']) for (const k of ['cardPick', 'cardPickBtn', 'cardS
 for (const html of Object.values(apps)) assert.ok(/<div id="v-inicio"[^>]*>\s*<div class="scroll-area">[\s\S]{0,200}<div id="access-main"><\/div>/.test(html), 'la tarjeta va junto a la de la puerta en Inicio');
 assert.ok(tvPage.includes('isSoloLive') && tvPage.includes('liveStageHtml'), 'la tele pone en grande la rutina de quien transmite sola');
 
+// ── Las demostraciones solo cuando se ven (159) y los Shorts sin recargar ─
+const sql159 = read('migrations/159_gym_screen_media_solo.sql');
+assert.ok(/v\.casting and v\.shown_now = 1/.test(sql159), 'las demostraciones solo van si quien transmite es la única en pantalla');
+assert.ok(/count\(\*\) filter \(where v\.visibility <> 'hidden' and v_now >= v\.start_at - interval '10 minutes'\) over \(\)/.test(sql159), 'el servidor cuenta a la gente en pantalla como la tele');
+assert.ok(tvPage.includes('now>=p.start-10*60000&&now<p.end'), 'la tele cuenta igual: desde 10 min antes de su reserva');
+const anon159 = [...sql159.matchAll(/grant execute on function ([\w.]+)\([^)]*\) to ([^;]+);/g)].filter((m) => /\banon\b/.test(m[2])).map((m) => m[1]);
+assert.deepEqual(anon159, ['public.gym_screen_state'], 'la 159 solo vuelve a conceder la función de la tele');
+assert.ok(/revoke all on function public\.gym_screen_state\(text, text\) from public, anon, authenticated;/.test(sql159));
+assert.ok(tvPage.includes('enablejsapi=1') && tvPage.includes("func:'seekTo'"), 'un Short vuelve al inicio sin recargarse');
+assert.ok(tvPage.includes("if(!/^https:\\/\\/www\\.youtube(-nocookie)?\\.com$/.test(e.origin))return;"), 'la tele solo oye mensajes de YouTube');
+
 console.log('check-screen: ok');

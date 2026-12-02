@@ -1215,7 +1215,7 @@ entera; con más gente, cada quien en su tarjeta en vivo.
   tarjeta durante la reserva (`bookingWindows`/`inWindow`: 10 min antes a 15 min después, como
   `gym_screen_booking_end`). «Elegir rutina» abre la hoja con que la app empieza un entreno
   (`doorTrainingPrompt('push')` en HABIT; en Crew, que no la tiene, `openCoachBoardPicker('start')`)
-  y en cuanto existe la sesión se transmite sola (`castAfterStart`, 5 min de margen). Con un
+  y en cuanto existe la sesión se transmite sola (`castAfterStart`, 2 min de margen; Inicio relee las reservas al volver, como mucho cada minuto). Con un
   entreno ya abierto el botón es «Pasar a la tele»; transmitiendo, «Quitar». El servidor sigue
   decidiendo (`start_gym_cast`): la tarjeta solo decide cuándo ofrecerlo.
 - **En grande**: si en la tele hay una sola persona en el gym y transmite (`isSoloLive`), su
@@ -1229,6 +1229,17 @@ entera; con más gente, cada quien en su tarjeta en vivo.
   `id` del ejercicio o `<rutina>_idx_<n>`). El orden de candidatas vive en una sola función,
   `gym_screen_media(ejercicio)`, que ahora usa también `gym_screen_daily`.
 - `/pantalla?demo=vivo` enseña a Ana sola en el gym, en grande.
+- **Lo que cuesta (migración 159)**: medido el 1 dic, con cuatro personas transmitiendo
+  `gym_screen_state` tardaba ~250 ms por las demostraciones, y la tele la pide con cada serie de
+  cualquiera. Ahora el servidor hace la misma cuenta que la tele (`shown_now`: quienes salen en
+  pantalla desde 10 min antes de su reserva) y solo arma `media` si es una: 13 ms con cuatro,
+  55 ms con una.
+- **Los Shorts se repiten sin recargarse**: el bucle de YouTube (`loop=1&playlist=`) recarga el
+  video —negro, círculo de carga y otra vez sus controles—. La tele les habla como la API de
+  YouTube (`enablejsapi=1`, `postMessage` con `listening`, solo oye a `youtube(-nocookie).com`),
+  oye cuánto duran y medio segundo antes del final les pide `seekTo(0)`. Sus controles aún
+  aparecen unos segundos después de cada vuelta: eso no se quita con YouTube, solo con
+  demostraciones propias (GIF/MP4 o `skill-anim`).
 
 ## Entrena con David: las clases las abre David (27 nov 2026, migración 157)
 
