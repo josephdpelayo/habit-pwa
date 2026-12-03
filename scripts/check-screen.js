@@ -328,4 +328,9 @@ for (const l of ['es', 'en']) {
 }
 assert.ok(/openSheet\('notice'\)/.test(read('habit-screen.js')) && /NOTICE_SINCE = '2026-12-02'/.test(read('habit-screen.js')), 'la app avisa una vez del cambio');
 
+// ── La rutina del día siempre en pantalla (3 dic 2026) ───────────────────
+assert.ok(tvPage.includes("const stage=hasDaily?'daily':solo?'live':'';"), 'con rutina del día, el centro es siempre la rutina con sus videos');
+assert.ok(tvPage.includes("const solo=!hasDaily&&"), 'la vista en grande de quien transmite solo sale sin rutina del día');
+assert.ok(tvPage.includes('liveStripHtml(casters)') && tvPage.includes('markDailyLive(casters)'), 'quien transmite va en la franja en vivo y marca su cuadro');
+
 console.log('check-screen: ok');

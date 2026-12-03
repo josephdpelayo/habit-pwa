@@ -272,3 +272,7 @@ segundos.
 cortos desde el control y entran a la rotación de la esquina hasta su fecha. La app le avisa una
 vez a cada socio que su nombre sale en la tele con reserva, con las tres opciones para elegir.
 
+**La rutina del día siempre en pantalla (3 dic 2026).** Con la tele ya puesta, Joseph pidió que
+los videos nunca se quiten. Quien transmite pasa a una franja «En vivo» debajo de la rutina, y
+su cuadro se marca si hace un ejercicio de ella. PUSH 1 quedó fija como rutina del día.
+

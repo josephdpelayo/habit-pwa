@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/habit-screen.js?v=20261202-3"></script>
+<script src="/habit-screen.js?v=20261203-1"></script>
 <!--
   La pantalla del gym (docs/PANTALLA_GYM.md, migración 152). Dos modos en el mismo archivo:
 
@@ -190,6 +190,23 @@ body.idle .fs-btn{opacity:0;pointer-events:none}
 .roster .rs-i b{color:var(--white);font-weight:900}
 .roster .rs-i small{font-size:.62em;color:var(--gray);font-weight:700;font-variant-numeric:tabular-nums}
 .roster .rs-more{font-size:clamp(13px,2vh,26px);color:var(--gray);font-weight:700}
+/* ── Debajo de la rutina del día: quien transmite, en vivo (3 dic) ── */
+.lvs-row{display:flex;flex-wrap:wrap;gap:clamp(8px,1vw,16px);margin-bottom:clamp(8px,1.2vh,16px)}
+.lvs{--fs:clamp(14px,2.3vh,30px);display:flex;align-items:center;gap:.7em;flex-wrap:nowrap;min-width:0;background:var(--card);border-radius:16px;padding:.5em .9em;box-shadow:0 0 0 2px rgba(32,212,146,.45);font-size:var(--fs)}
+.lvs .pill{font-size:.55em}
+.lvs-n{font-weight:900;white-space:nowrap}
+.lvs-r{color:var(--c,var(--bl));font-weight:800;font-size:.8em;white-space:nowrap}
+.lvs-x{font-size:.85em;color:var(--gl);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lvs-x b{color:var(--white)}
+.lvs-c{font-size:.7em;color:var(--gray);white-space:nowrap}
+.lvs .c-timer{font-size:1em}
+.lvs .c-rest{flex-direction:row;align-items:center;gap:.4em}
+.lvs .c-rest b{font-size:1.1em}
+.lvs .c-rest .rb{width:3em}
+.lvs.stale{opacity:.55;box-shadow:none}
+.dt-who{position:absolute;left:.45em;right:.45em;bottom:.45em;display:none;justify-content:center;padding:.3em .5em;border-radius:.6em;background:var(--green);color:#06110c;font-weight:900;font-size:calc(var(--fs,18px)*.85);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt.now .dt-who:not(:empty){display:flex}
+.roster .rs-i em{font-style:normal;font-size:.62em;font-weight:800;color:var(--c,var(--bl))}
 /* ── El QR para apuntarse (abajo a la derecha) ── */
 .qr{flex:none;display:flex;align-items:center;gap:clamp(10px,1vw,18px)}
 .qr-t{display:flex;flex-direction:column;align-items:flex-end;gap:.2em;text-align:right;line-height:1.15;max-width:min(44vw,760px)}
@@ -270,13 +287,13 @@ body.control .qr{display:none}
   </header>
   <main class="main" id="main" aria-live="polite"></main>
   <footer class="foot" id="foot"><span id="foot-t"></span>
-    <div class="qr" id="qr" hidden><div class="qr-t"><i id="qr-k"></i><b id="qr-title"></b><span id="qr-sub"></span></div><img id="qr-img" src="/icons/qr-pantalla.svg?v=20261202-3" alt="" width="120" height="120"></div>
+    <div class="qr" id="qr" hidden><div class="qr-t"><i id="qr-k"></i><b id="qr-title"></b><span id="qr-sub"></span></div><img id="qr-img" src="/icons/qr-pantalla.svg?v=20261203-1" alt="" width="120" height="120"></div>
   </footer>
 </div>
 <button class="fs-btn" id="fs" type="button"></button>
 
 <script>
-const PANTALLA_VERSION='20261202-3';
+const PANTALLA_VERSION='20261203-1';
 const SUPABASE_URL='https://pmpjteuqjusbiduevbwq.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtcGp0ZXVxanVzYmlkdWV2YndxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2OTI1NjUsImV4cCI6MjA5MzI2ODU2NX0.XbMzZoo2yqtrD8znLnyo_1zDfrdJAvAPj1lqGOyXnLw';
 const SCREEN_ID='main';
@@ -496,25 +513,28 @@ function initTv(){
     // «En el gym» desde 10 min antes de su reserva, como la puerta.
     const inGym=people.filter(p=>now>=p.start-10*60000&&now<p.end);
     const later=people.filter(p=>now<p.start-10*60000);
-    // Tarjeta grande solo para quien enseña su rutina (o transmite); quien sale solo con su
-    // nombre —y desde la 162, quien no eligió nada— va en la lista de abajo (rosterHtml).
+    // La rutina del día con sus videos manda (Joseph, 3 dic 2026: «los videos siempre tienen que
+    // estar pasando»): si hay rutina del día, ocupa el centro pase lo que pase. Quien transmite
+    // va en la franja «En vivo» de abajo y quien enseña su rutina, en la lista de abajo con ella.
+    // Solo sin rutina del día (sin la 156 o sin básicas) vuelven las tarjetas grandes.
+    const hasDaily=!!(daily&&daily.exercises&&daily.exercises.length);
     const cards=inGym.filter(p=>p.visibility==='routine'||p.live);
-    // Quien transmite y es la única tarjeta: su rutina ocupa la tele entera, como la del día.
-    const solo=cards.length===1&&isSoloLive(cards[0])?cards[0]:null;
-    // Sin tarjetas: la rutina del día ocupa el lugar del reloj grande.
-    const showDaily=!cards.length&&!!(daily&&daily.exercises&&daily.exercises.length);
-    const stage=solo?'live':showDaily?'daily':'';
+    const casters=inGym.filter(p=>p.live&&typeof p.live==='object'&&p.routine);
+    // Sin rutina del día, quien transmite y es la única tarjeta ocupa la tele entera.
+    const solo=!hasDaily&&cards.length===1&&isSoloLive(cards[0])?cards[0]:null;
+    const stage=hasDaily?'daily':solo?'live':'';
     if(!$('pv'))main.innerHTML='<div class="pv" id="pv"></div><div class="dv" id="dv" hidden></div><div id="lv"></div>';
     const sig=JSON.stringify([inGym.map(p=>p.key),later.map(p=>p.key),data.people,stage,data.hidden_now|0]);
     if(sig!==peopleSig){
       peopleSig=sig;
       $('pv').innerHTML=stage?'':cards.length?gridHtml(cards):emptyHtml(later.length);
       $('pv').hidden=!!stage;
-      $('lv').innerHTML=later.length?laterHtml(later):'';
+      $('lv').innerHTML=(stage==='daily'&&casters.length?liveStripHtml(casters):'')+(later.length?laterHtml(later):'');
       $('foot-t').innerHTML=rosterHtml(inGym,data.hidden_now|0);
       fitCards();
     }
     paintStage(stage,solo);
+    if(stage==='daily')markDailyLive(casters);
     tickTimers();
     $('qr').hidden=NO_QR;
   }
@@ -596,7 +616,7 @@ function initTv(){
       +'<h2>'+esc(b.title||'')+'</h2><span class="dv-n">'+esc(T.dailyCount(list.length))+'</span></div>'
       +'<div class="dv-grid" style="--c:'+safeColor(b.color)+'">'+list.map((ex,i)=>{
         const target=H.targetLabel({total:H.plannedSetCount(ex),reps:ex.reps||'',repsType:ex.repsType||''});
-        return '<figure class="dt"><div class="dt-m">'+mediaHtml(H.pickMedia(ex.media),i)+'<span class="dt-num">'+(i+1)+'</span></div>'
+        return '<figure class="dt" data-n="'+esc(normName(ex.name))+'"><div class="dt-m">'+mediaHtml(H.pickMedia(ex.media),i)+'<span class="dt-num">'+(i+1)+'</span><span class="dt-who"></span></div>'
           +'<figcaption><b>'+esc(ex.name||'')+'</b>'+(target?'<span>'+esc(target)+'</span>':'')+'</figcaption></figure>';
       }).join('')+'</div>';
   }
@@ -773,6 +793,47 @@ function initTv(){
       while(ul.children.length>min&&ul.scrollHeight>ul.clientHeight+1){ul.lastElementChild.remove();rest++;label();}
     });
   }
+  const normName=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  // Lo que hace ahora quien transmite: el ejercicio y la serie que dice su teléfono (o la primera
+  // pendiente), con el peso. Lo usan la franja «En vivo» y la marca en la rutina del día.
+  function liveNow(p){
+    const r=p.routine,live=p.live,pr=H.progress(r);
+    let current=pr.current;
+    if(live.focus_key){const i=pr.items.findIndex(it=>it.key===live.focus_key&&!it.replaced);if(i>=0)current=i;}
+    const it=pr.items[current];
+    if(!it||r.status==='done')return {pr,it:null,detail:''};
+    const rows=H.setsByKey(r.sets)[it.key]||[];
+    const setIdx=live.focus_idx!=null?live.focus_idx:Math.min(it.done,Math.max(0,it.total-1));
+    const row=rows.find(x=>x.set_idx===setIdx);
+    const w=(row&&row.weight)||it.lastWeight;
+    return {pr,it,detail:[t().setOf(setIdx+1,Math.max(it.total,setIdx+1)),w?fmtKg(w)+' kg':''].filter(Boolean).join(' · ')};
+  }
+  // La franja «En vivo», debajo de la rutina del día: una pastilla por quien transmite, con su
+  // ejercicio de ahora y su descanso contando (tickTimers la trata como a cualquier [data-live]).
+  function liveStripHtml(list){
+    const T=t();
+    return '<div class="lvs-row">'+list.map(p=>{
+      const r=p.routine,live=p.live,n=liveNow(p);
+      return '<div class="lvs" style="--c:'+safeColor(r.color)+'" data-live="1" data-upd="'+esc(live.updated_at||'')+'" data-restend="'+esc(live.rest_end_at||'')+'" data-frozen="'+(live.rest_frozen_s|0)+'" data-total="'+(live.rest_total_s|0)+'">'
+        +'<span class="pill cast">'+esc(T.liveNow)+'</span><b class="lvs-n">'+esc(p.name||T.member)+'</b>'
+        +'<span class="lvs-r">'+esc(r.title||T.freeTraining)+'</span>'
+        +(n.it?'<span class="lvs-x"><b>'+esc(n.it.name||'—')+'</b>'+esc(n.detail?' · '+n.detail:'')+'</span>':'')
+        +'<span class="lvs-c">'+esc(n.pr.total?T.sets(n.pr.done,n.pr.total):'')+'</span>'
+        +'<div class="c-timer" data-start="'+esc(r.started_at||'')+'" data-paused="'+(r.paused_seconds|0)+'" data-pausedat="'+esc(r.paused_at||'')+'"></div>'
+        +'<div class="c-rest"><span class="lbl"></span><b></b><span class="rb"><i></i></span></div></div>';
+    }).join('')+'</div>';
+  }
+  // En la rutina del día, el cuadro del ejercicio que está haciendo alguien que transmite se
+  // marca con su nombre (por nombre del ejercicio: puede venir de otra rutina con el mismo).
+  function markDailyLive(list){
+    const who={};
+    list.forEach(p=>{const n=liveNow(p);if(n.it){const k=normName(n.it.name);(who[k]=who[k]||[]).push(p.name||t().member);}});
+    document.querySelectorAll('#dv .dt[data-n]').forEach(fig=>{
+      const names=who[fig.dataset.n]||[],txt=names.join(' · ');
+      fig.classList.toggle('now',!!names.length);
+      const b=fig.querySelector('.dt-who');if(b&&b.textContent!==txt)b.textContent=txt;
+    });
+  }
   // Quién está en el gym ahora: nombre corto y hasta qué hora, por orden de llegada. Quien eligió
   // «No aparecer» solo se cuenta. Lo que no cabe en dos renglones se resume en «+N».
   function rosterHtml(list,hidden){
@@ -781,7 +842,11 @@ function initTv(){
     const sorted=list.slice().sort((a,b)=>a.start-b.start||String(a.name).localeCompare(String(b.name)));
     const shown=sorted.slice(0,10),extra=sorted.length-shown.length+hidden;
     return '<div class="roster"><span class="rs-k">'+esc(T.inGym)+'</span>'
-      +shown.map(p=>'<span class="rs-i"><b>'+esc(p.name||T.member)+'</b><small>'+esc(T.until(fmtTime(new Date(p.end))))+'</small></span>').join('')
+      +shown.map(p=>{
+        const r=p.visibility==='routine'&&p.routine?p.routine:null;
+        return '<span class="rs-i"'+(r?' style="--c:'+safeColor(r.color)+'"':'')+'><b>'+esc(p.name||T.member)+'</b>'
+          +(r?'<em>'+esc(r.title||T.freeTraining)+'</em>':'')+'<small>'+esc(T.until(fmtTime(new Date(p.end))))+'</small></span>';
+      }).join('')
       +(extra?'<span class="rs-more">'+esc(list.length?T.more(extra):T.hiddenNow(extra))+'</span>':'')+'</div>';
   }
   function laterHtml(list){

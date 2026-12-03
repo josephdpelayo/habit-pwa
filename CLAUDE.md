@@ -1301,6 +1301,17 @@ y con segundos.
   invitación de primera reserva, que ya no sale el mismo día. Todas las hojas marcan la opción
   actual.
 
+**La rutina del día no se quita nunca (3 dic 2026).** Joseph, con la tele ya en el gym: «los
+videos siempre tienen que estar pasando». Al empezar una persona su entreno, las tarjetas
+reemplazaban la rutina del día. Ahora, **si hay rutina del día, el centro es siempre ella**
+(`stage = hasDaily ? 'daily' : …`) y nada la rehace: quien transmite va en una franja «En vivo»
+debajo (`liveStripHtml`: nombre, rutina, ejercicio y serie de ahora, cronómetro y descanso, como
+cualquier `[data-live]`), y si su ejercicio de ahora está en la rutina del día, ese cuadro se marca
+en verde con su nombre (`markDailyLive`, por nombre normalizado); quien enseña su rutina sale con
+ella en la lista de abajo. Las tarjetas grandes y la vista en grande de quien transmite (158)
+solo vuelven si no hay rutina del día. Ese día se fijó PUSH 1 como rutina del día
+(`gym_screens.daily_board_id`; «Automática» en el control la quita).
+
 ## Entrena con David: las clases las abre David (27 nov 2026, migración 157)
 
 Hasta la 155 cada día de clase con David era una migración (fechas en `david_pilot_is_day()`,
