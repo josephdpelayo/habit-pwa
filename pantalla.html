@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/habit-screen.js?v=20261202-2"></script>
+<script src="/habit-screen.js?v=20261202-3"></script>
 <!--
   La pantalla del gym (docs/PANTALLA_GYM.md, migración 152). Dos modos en el mismo archivo:
 
@@ -194,6 +194,12 @@ body.idle .fs-btn{opacity:0;pointer-events:none}
 .qr{flex:none;display:flex;align-items:center;gap:clamp(10px,1vw,18px)}
 .qr-t{display:flex;flex-direction:column;align-items:flex-end;gap:.2em;text-align:right;line-height:1.15;max-width:min(44vw,760px)}
 .qr.promo .qr-t b{color:var(--bl)}
+.qr-t i{font-style:normal;font-size:clamp(10px,1.4vh,17px);font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:var(--amber)}
+.qr-t i:empty{display:none}
+.qr.notice .qr-t b{font-size:clamp(18px,3vh,38px);color:var(--white)}
+.qr.notice .qr-t span{font-size:clamp(13px,2vh,25px);color:var(--gl)}
+.qr.notice{min-height:clamp(78px,11vh,150px)}
+.qr img[hidden]{display:none}
 .qr.david .qr-t b{color:var(--green)}
 .qr-t b{color:var(--white);font-size:clamp(13px,1.9vh,24px);font-weight:900}
 .qr-t span{font-size:clamp(11px,1.5vh,19px);color:var(--gray);font-weight:700}
@@ -242,6 +248,13 @@ body.control .qr{display:none}
 .ctl .msg{font-size:13px;color:var(--green);min-height:1.2em}
 .ctl .sel{width:100%;background:var(--card2);color:var(--white);border:0;border-radius:12px;padding:12px;font:700 15px 'Inter',sans-serif}
 .ctl .msg.err{color:var(--red)}
+.ctl .nt{display:flex;align-items:center;gap:12px;background:var(--card2);border-radius:12px;padding:10px 12px}
+.ctl .nt-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ctl .nt-t b{font-size:15px}
+.ctl .nt-t span{font-size:13px;color:var(--gl)}
+.ctl .nt-t small{font-size:12px;color:var(--gray)}
+.ctl .btn.sm{padding:8px 12px;font-size:13px}
+.ctl input.sel::placeholder{color:var(--gray);font-weight:600}
 </style>
 </head>
 <body>
@@ -257,13 +270,13 @@ body.control .qr{display:none}
   </header>
   <main class="main" id="main" aria-live="polite"></main>
   <footer class="foot" id="foot"><span id="foot-t"></span>
-    <div class="qr" id="qr" hidden><div class="qr-t"><b id="qr-title"></b><span id="qr-sub"></span></div><img id="qr-img" src="/icons/qr-pantalla.svg?v=20261202-2" alt="" width="120" height="120"></div>
+    <div class="qr" id="qr" hidden><div class="qr-t"><i id="qr-k"></i><b id="qr-title"></b><span id="qr-sub"></span></div><img id="qr-img" src="/icons/qr-pantalla.svg?v=20261202-3" alt="" width="120" height="120"></div>
   </footer>
 </div>
 <button class="fs-btn" id="fs" type="button"></button>
 
 <script>
-const PANTALLA_VERSION='20261202-2';
+const PANTALLA_VERSION='20261202-3';
 const SUPABASE_URL='https://pmpjteuqjusbiduevbwq.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtcGp0ZXVxanVzYmlkdWV2YndxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2OTI1NjUsImV4cCI6MjA5MzI2ODU2NX0.XbMzZoo2yqtrD8znLnyo_1zDfrdJAvAPj1lqGOyXnLw';
 const SCREEN_ID='main';
@@ -330,7 +343,8 @@ function makeDemoPromo(){
   const fmt=i=>String(Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'30':'00');
   const spots=[0,1,2,3].map(k=>idx+k).filter(i=>i<48).map((i,k)=>({idx:i,time:fmt(i),free:[4,2,3,1][k]}));
   const tomorrow=new Date(Date.now()-7*3600e3+86400e3).toISOString().slice(0,10);
-  return {ok:true,spots,david:[{ds:tomorrow,idx:14,time:'07:00',remaining:2}]};
+  return {ok:true,spots,david:[{ds:tomorrow,idx:14,time:'07:00',remaining:2}],
+    notices:[{id:'n1',title:'Cerrado el 25 de diciembre',body:'Abrimos el 26 a las 6:00. ¡Felices fiestas!'}]};
 }
 function makeDemo(){
   const t0=Date.now(),iso=ms=>new Date(ms).toISOString(),min=60000;
@@ -876,6 +890,8 @@ function initTv(){
   }
   function promoPanels(){
     const T=t(),out=[{k:'join',img:'qr-pantalla',title:T.qrTitle,sub:T.qrSub}];
+    // Los avisos del gym (163) van sin QR: el texto es el mensaje.
+    (promo&&Array.isArray(promo.notices)?promo.notices:[]).forEach(n=>out.push({k:'notice',id:n.id,img:null,title:n.title,sub:n.body||'',kicker:T.noticeKicker}));
     const spots=(promo&&Array.isArray(promo.spots)?promo.spots:[]).slice(0,4);
     if(spots.length)out.push({k:'promo',img:'qr-reservar',title:T.promoBook,
       sub:T.promoBookSub(spots.map(x=>x.time+(x.free<4?' ('+T.spotsLeft(x.free)+')':'')).join(' · '))});
@@ -884,11 +900,13 @@ function initTv(){
     return out;
   }
   function paintPromo(){
-    const panels=promoPanels(),p=panels[promoIdx%panels.length];
-    if(p.k!==promoKey){
-      promoKey=p.k;
+    const panels=promoPanels(),p=panels[promoIdx%panels.length],key=p.k+(p.id||'');
+    if(key!==promoKey){
+      promoKey=key;
       $('qr').className='qr '+p.k;
-      $('qr-img').src='/icons/'+p.img+'.svg?v='+PANTALLA_VERSION;
+      $('qr-img').hidden=!p.img;
+      if(p.img)$('qr-img').src='/icons/'+p.img+'.svg?v='+PANTALLA_VERSION;
+      $('qr-k').textContent=p.kicker||'';
     }
     if($('qr-title').textContent!==p.title)$('qr-title').textContent=p.title;
     if($('qr-sub').textContent!==p.sub)$('qr-sub').textContent=p.sub;
@@ -972,7 +990,11 @@ const CONTROL_TEXT={
     castOnDone:'Transmisiones permitidas',castOffDone:'Transmisiones apagadas',
     daily:'Rutina del día',dailyAuto:'Automática: rota las básicas',
     dailyHelp:'Sale en la tele cuando no hay nadie en pantalla. En automático cambia cada día, una rutina básica tras otra.',
-    dailyToday:n=>'Hoy toca: '+n,dailyDone:'Rutina del día cambiada'},
+    dailyToday:n=>'Hoy toca: '+n,dailyDone:'Rutina del día cambiada',
+    notices:'Avisos en la tele',noticesHelp:'Salen por turnos en la esquina de abajo, junto al QR, hasta el día que pongas. Se quitan solos.',
+    ntTitle:'Título (ej. Cerrado el 25 de diciembre)',ntBody:'Detalle (opcional)',ntUntil:'Se ve hasta',ntAdd:'Publicar aviso',
+    ntDel:'Quitar',ntUntilShort:d=>'hasta el '+d,ntNone:'No hay avisos.',ntAdded:'Aviso publicado: la tele lo enseña en unos segundos',
+    ntDeleted:'Aviso quitado',ntErr:{NOTICE_TITLE:'Escribe un título (máximo 60 letras).',NOTICE_BODY:'El detalle es de máximo 140 letras.',NOTICE_DATE:'La fecha va de hoy a 90 días.'}},
   en:{kicker:'Control',title:'Gym screen',screen:'Screen',on:'On',off:'Off',
     onHelp:'Anyone with a booking shows up by name in the list at the bottom of the TV. In Profile each member chooses whether their workout shows too, or not to show up.',
     offHelp:'While it’s off, the app shows nothing to anyone and the TV only shows the time.',
@@ -1000,7 +1022,11 @@ const CONTROL_TEXT={
     castOnDone:'Live workouts allowed',castOffDone:'Live workouts off',
     daily:'Workout of the day',dailyAuto:'Automatic: rotates the basic routines',
     dailyHelp:'Shown on the TV when nobody is on screen. On automatic it changes every day, one basic routine after another.',
-    dailyToday:n=>'Today: '+n,dailyDone:'Workout of the day changed'}
+    dailyToday:n=>'Today: '+n,dailyDone:'Workout of the day changed',
+    notices:'Notices on the TV',noticesHelp:'They take turns in the bottom corner, next to the QR, until the day you set. They remove themselves.',
+    ntTitle:'Title (e.g. Closed on December 25)',ntBody:'Detail (optional)',ntUntil:'Shown until',ntAdd:'Post notice',
+    ntDel:'Remove',ntUntilShort:d=>'until '+d,ntNone:'No notices.',ntAdded:'Notice posted: the TV shows it in a few seconds',
+    ntDeleted:'Notice removed',ntErr:{NOTICE_TITLE:'Write a title (60 characters max).',NOTICE_BODY:'The detail is 140 characters max.',NOTICE_DATE:'The date goes from today to 90 days out.'}}
 };
 function initControl(){
   const C=CONTROL_TEXT[/^en\b/i.test(navigator.language||'')?'en':'es'];
@@ -1012,7 +1038,7 @@ function initControl(){
   $('live').style.display='none';
   $('clock').style.display='none';
   const main=$('main');
-  let screen=null,msg='',msgErr=false,dailyOpts=null,health=undefined;
+  let screen=null,msg='',msgErr=false,dailyOpts=null,health=undefined,notices=undefined;
 
   async function load(){
     const{data:{session}}=await tv.auth.getSession();
@@ -1028,6 +1054,9 @@ function initControl(){
     const o=await tv.rpc('gym_screen_daily_options',{p_screen:SCREEN_ID});
     dailyOpts=o.error?null:o.data;
     await loadHealth();
+    // Sin la 163 no hay avisos: la caja no sale.
+    const n=await tv.rpc('gym_screen_notice_list',{p_screen:SCREEN_ID});
+    notices=n.error?undefined:(n.data||[]);
     paint();
   }
   // Si la tele está viva (migración 160). Sin la 160 la sección no sale (health se queda undefined).
@@ -1073,6 +1102,7 @@ function initControl(){
       +(screen.casting==null?'':'<div class="box"><div class="row"><span>'+esc(C.casting)+'</span><span class="seg"><button data-c="casting" data-v="1" class="'+(screen.casting?'on':'')+'">'+esc(C.castOn)+'</button><button data-c="casting" data-v="0" class="'+(screen.casting?'':'on')+'">'+esc(C.castOff)+'</button></span></div>'
       +'<p>'+esc(screen.casting?C.castHelp(screen.casts_now|0):C.castOffHelp)+'</p></div>')
       +dailyBoxHtml()
+      +noticesBoxHtml()
       +'<div class="box"><div class="row"><span>'+esc(C.tvLang)+'</span><span class="seg"><button data-c="lang" data-v="es" class="'+(screen.lang==='es'?'on':'')+'">Español</button><button data-c="lang" data-v="en" class="'+(screen.lang==='en'?'on':'')+'">English</button></span></div></div>'
       +'<div class="box"><div class="row"><span>'+esc(C.address)+'</span></div>'
       +'<div class="url" id="tv-url">'+esc(tvUrl())+'</div>'
@@ -1092,6 +1122,20 @@ function initControl(){
       +'<select class="sel" data-c="daily"><option value="">'+esc(C.dailyAuto)+'</option>'
       +list.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===dailyOpts.fixed?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select>'
       +'<p>'+esc(C.dailyHelp)+(today?' '+esc(C.dailyToday(today.name))+'.':'')+'</p></div>';
+  }
+  function noticesBoxHtml(){
+    if(notices===undefined)return '';
+    const today=H.mazDs(),max=H.addDays(today,90),week=H.addDays(today,7);
+    const fmt=ds=>new Intl.DateTimeFormat(C===CONTROL_TEXT.en?'en-US':'es-MX',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(ds+'T12:00:00Z'));
+    const list=notices.length?notices.map(n=>'<div class="nt"><div class="nt-t"><b>'+esc(n.title)+'</b>'
+        +(n.body?'<span>'+esc(n.body)+'</span>':'')+'<small>'+esc(C.ntUntilShort(fmt(n.ends_on)))+'</small></div>'
+        +'<button class="btn ghost sm" data-c="notice-del" data-id="'+esc(n.id)+'">'+esc(C.ntDel)+'</button></div>').join('')
+      :'<p>'+esc(C.ntNone)+'</p>';
+    return '<div class="box"><div class="row"><span>'+esc(C.notices)+'</span></div><p>'+esc(C.noticesHelp)+'</p>'+list
+      +'<input class="sel" id="nt-title" maxlength="60" placeholder="'+esc(C.ntTitle)+'">'
+      +'<input class="sel" id="nt-body" maxlength="140" placeholder="'+esc(C.ntBody)+'">'
+      +'<label class="row"><span>'+esc(C.ntUntil)+'</span><input class="sel" style="width:auto" type="date" id="nt-until" value="'+week+'" min="'+today+'" max="'+max+'"></label>'
+      +'<button class="btn" data-c="notice-add">'+esc(C.ntAdd)+'</button></div>';
   }
   function note(text,err){msg=text;msgErr=!!err;const el=$('ctl-msg');if(el){el.textContent=text;el.className='msg'+(err?' err':'');}}
   async function configure(args,done){
@@ -1118,6 +1162,19 @@ function initControl(){
       catch(_){const r=document.createRange();r.selectNodeContents($('tv-url'));const s=getSelection();s.removeAllRanges();s.addRange(r);note(C.copyManual);}
     }
     else if(c==='preview')window.open(tvUrl(),'_blank','noopener');
+    else if(c==='notice-add'){
+      const title=($('nt-title').value||'').trim(),body=($('nt-body').value||'').trim(),until=$('nt-until').value;
+      b.disabled=true;
+      const{data,error}=await tv.rpc('gym_screen_notice_add',{p_screen:SCREEN_ID,p_title:title,p_body:body||null,p_until:until||null});
+      b.disabled=false;
+      if(error){const code=(String(error.message||'').match(/NOTICE_\w+/)||[])[0];note(code&&C.ntErr[code]||C.failed+(error.message||''),true);return;}
+      notices=data||[];msg=C.ntAdded;msgErr=false;paint();
+    }
+    else if(c==='notice-del'){
+      const{data,error}=await tv.rpc('gym_screen_notice_delete',{p_screen:SCREEN_ID,p_id:b.dataset.id});
+      if(error){note(C.failed+(error.message||''),true);return;}
+      notices=data||[];msg=C.ntDeleted;msgErr=false;paint();
+    }
   });
   load();
 }

@@ -308,4 +308,24 @@ for (const l of ['es', 'en']) {
 }
 assert.ok(/\|\| 'name'; \}/.test(read('habit-screen.js')), 'en Perfil, sin elegir nada cuenta como nombre y hora');
 
+// ── Avisos del gym en la tele (163) y el aviso del cambio en la app ──────
+const sql163 = read('migrations/163_gym_screen_notices.sql');
+const anon163 = [...sql163.matchAll(/grant execute on function ([\w.]+)\([^)]*\) to ([^;]+);/g)].filter((m) => /\banon\b/.test(m[2])).map((m) => m[1]);
+assert.deepEqual(anon163, ['public.gym_screen_promo'], 'los avisos llegan a la tele solo dentro de la esquina, con su llave');
+for (const fn of ['gym_screen_notice_list', 'gym_screen_notice_add', 'gym_screen_notice_delete']) {
+  assert.ok(new RegExp(`grant execute on function public\\.${fn}\\([^)]*\\) to authenticated;`).test(sql163), fn + ' es de quien tiene sesión');
+  assert.ok(new RegExp(`function public\\.${fn}[\\s\\S]*?NOT_ADMIN`).test(sql163), fn + ' solo para admins');
+}
+assert.ok(/revoke all on public\.gym_screen_notices from public, anon, authenticated;/.test(sql163) && /enable row level security/.test(sql163), 'nadie lee los avisos directo');
+assert.ok(/v_today between n\.starts_on and n\.ends_on/.test(sql163), 'la tele solo recibe los vigentes hoy');
+assert.ok(/ends_on <= starts_on \+ 90/.test(sql163), 'un aviso dura 90 días como mucho');
+for (const code of ['NOTICE_TITLE', 'NOTICE_BODY', 'NOTICE_DATE']) assert.ok(sql163.includes(code) && tvPage.includes(code + ':'), code + ' tiene texto en el control');
+assert.ok(tvPage.includes("tv.rpc('gym_screen_notice_add'") && tvPage.includes("tv.rpc('gym_screen_notice_delete'"), 'el control publica y quita');
+assert.ok(tvPage.includes("k:'notice'"), 'los avisos entran a la rotación');
+for (const l of ['es', 'en']) {
+  const T = H.TEXT[l];
+  assert.ok(T.noticeKicker && T.noticeTitle && T.noticeBody && T.noticeBody.includes(T.vis.hidden), l + ': textos del aviso del cambio, con cómo no salir');
+}
+assert.ok(/openSheet\('notice'\)/.test(read('habit-screen.js')) && /NOTICE_SINCE = '2026-12-02'/.test(read('habit-screen.js')), 'la app avisa una vez del cambio');
+
 console.log('check-screen: ok');

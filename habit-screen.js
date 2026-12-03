@@ -39,6 +39,8 @@
       visShort: { hidden: 'No sales', name: 'Nombre y hora', routine: 'Nombre y rutina' },
       sheetTitle: 'Pantalla del gym',
       inviteTitle: '¿Cómo sales en la pantalla del gym?',
+      noticeTitle: 'La pantalla del gym cambió',
+      noticeBody: 'Desde el 2 de diciembre, mientras tengas reserva, la tele del gym enseña tu nombre (así: «Ana P.») y hasta qué hora entrenas. Si quieres, también tu rutina. Si prefieres no salir, elige «No aparecer». Lo cambias cuando quieras en Perfil → Pantalla del gym.',
       body: 'Mientras tengas reserva, la tele del gym enseña tu nombre (así: «Ana P.») y hasta qué hora entrenas. Si quieres, también tu rutina con las series que llevas. Si prefieres no salir, elige «No aparecer». Lo cambias cuando quieras aquí en Perfil.',
       notNow: 'Ahora no',
       saved: 'Listo',
@@ -114,6 +116,7 @@
       promoDavidSub: (when, n) => when + ' · ' + (n === 1 ? 'queda 1 lugar' : 'quedan ' + n + ' lugares'),
       promoToday: 'hoy',
       promoTomorrow: 'mañana',
+      noticeKicker: 'Aviso del gym',
       daily: 'Rutina del día',
       dailyCount: (n) => n === 1 ? '1 ejercicio' : n + ' ejercicios'
     },
@@ -124,6 +127,8 @@
       visShort: { hidden: 'Hidden', name: 'Name and time', routine: 'Name and workout' },
       sheetTitle: 'Gym screen',
       inviteTitle: 'How do you show up on the gym screen?',
+      noticeTitle: 'The gym screen changed',
+      noticeBody: 'Since December 2, while you have a booking, the gym TV shows your name (like “Ana P.”) and until when you’re training. If you like, your workout too. If you’d rather not show up, choose “Don’t show me”. You can change it any time in Profile → Gym screen.',
       body: 'While you have a booking, the gym TV shows your name (like “Ana P.”) and until when you’re training. If you like, your workout too, with the sets you’ve done. If you’d rather not show up, choose “Don’t show me”. You can change it any time here in Profile.',
       notNow: 'Not now',
       saved: 'Saved',
@@ -193,6 +198,7 @@
       promoDavidSub: (when, n) => when + ' · ' + (n === 1 ? '1 spot left' : n + ' spots left'),
       promoToday: 'today',
       promoTomorrow: 'tomorrow',
+      noticeKicker: 'Gym notice',
       daily: 'Workout of the day',
       dailyCount: (n) => n === 1 ? '1 exercise' : n + ' exercises'
     }
@@ -455,21 +461,24 @@
     sheetEl.addEventListener('click', (e) => { if (e.target === sheetEl) closeSheet(); });
     return sheetEl;
   }
-  function openSheet(invite) {
+  // mode: false = Perfil, true = la invitación (primera reserva), 'notice' = el aviso del cambio
+  // del 2 dic. Las tres marcan cómo sale hoy, para que se vea qué pasa si no se elige nada.
+  function openSheet(mode) {
     const t = T();
     const el = ensureSheet();
     const cur = visibility();
+    const notice = mode === 'notice', invite = mode === true;
     const opts = ['routine', 'name', 'hidden'].map((v) => {
       // «No aparecer» es una elección, no un «ahora no»: cerrar con × es lo que deja para después.
       const label = t.vis[v];
-      const on = !invite && v === cur;
+      const on = v === cur;
       return '<button type="button" class="hscr-opt' + (on ? ' on' : '') + '" data-scr="set" data-v="' + v + '">'
         + '<span>' + esc(label) + '</span>' + (on ? '<i aria-hidden="true">✓</i>' : '') + '</button>';
     }).join('');
     el.innerHTML = '<div class="hscr-sheet">'
-      + '<div class="hscr-head"><h2>' + esc(invite ? t.inviteTitle : t.sheetTitle) + '</h2>'
+      + '<div class="hscr-head"><h2>' + esc(notice ? t.noticeTitle : invite ? t.inviteTitle : t.sheetTitle) + '</h2>'
       + '<button type="button" class="hscr-close" data-scr="close" aria-label="' + esc(t.close) + '">×</button></div>'
-      + '<div class="hscr-body"><p>' + esc(t.body) + '</p>' + opts + '</div></div>';
+      + '<div class="hscr-body"><p>' + esc(notice ? t.noticeBody : t.body) + '</p>' + opts + '</div></div>';
     el.dataset.invite = invite ? '1' : '';
     el.classList.add('open');
   }
@@ -504,6 +513,22 @@
     if (!main || !main.classList.contains('active')) return true;
     const inicio = doc.getElementById('v-inicio');
     return !(inicio && inicio.classList.contains('active'));
+  }
+  // El aviso del cambio (migración 162, 2 dic 2026): hasta ese día la app prometía «Nadie sale si
+  // no lo activa», y desde entonces quien tiene reserva sale con su nombre. Se le dice una vez a
+  // quien ha reservado en los últimos 120 días y no ha elegido nada desde el cambio, con las tres
+  // opciones. Abrirlo cuenta como visto en ese teléfono (cerrar con × no lo repite); elegir lo
+  // guarda en la base, así no sale en otro teléfono.
+  const NOTICE_SINCE = '2026-12-02';
+  const noticeKey = () => 'habit_screen_notice_162:' + (state.uid || '');
+  function maybeNotice() {
+    if (state.invited || !state.ready || state.off || !state.isMember) return;
+    if (state.pref && state.pref.asked_at && String(state.pref.asked_at) >= NOTICE_SINCE) return;
+    try { if (global.localStorage && global.localStorage.getItem(noticeKey())) return; } catch (_) {}
+    if (busy()) return;
+    state.invited = true;
+    try { global.localStorage && global.localStorage.setItem(noticeKey(), new Date().toISOString()); } catch (_) {}
+    openSheet('notice');
   }
   function maybeInvite() {
     if (state.invited || !state.ready || state.off || !state.upcoming) return;
@@ -771,7 +796,7 @@
         paintCastButton();
         paintInicioCard();
         // Un respiro después de entrar: que la app termine de pintar Inicio antes de la hoja.
-        setTimeout(() => { maybeOpenFromQr(); maybeInvite(); }, 1800);
+        setTimeout(() => { maybeOpenFromQr(); maybeNotice(); maybeInvite(); }, 1800);
       }
     }, force ? 0 : 400);
   }

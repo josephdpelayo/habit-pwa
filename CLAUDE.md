@@ -1286,6 +1286,21 @@ promete «Nadie sale si no lo activa»; la invitación ofrece «No aparecer» co
 «Ahora no» guardaba `hidden`) y cerrarla con × la deja para después. El reloj de arriba es grande
 y con segundos.
 
+**Avisos del gym y el aviso del cambio (2 dic 2026, migración 163).**
+- **Avisos en la tele**: en `/pantalla?control`, la caja «Avisos en la tele» publica un aviso
+  (título de 60, detalle opcional de 140, «se ve hasta» de hoy a 90 días) y lo quita. Tabla
+  `gym_screen_notices` sin políticas; RPCs de admin `gym_screen_notice_list/add/delete` (errores
+  `NOTICE_TITLE/BODY/DATE` con texto en el control), y la tele recibe los vigentes hoy (máx. 5)
+  dentro de `gym_screen_promo`. En la esquina entran a la rotación **sin QR**, con «Aviso del gym»
+  y el título en grande (`k:'notice'`). Publicar o quitar sube `reload_nonce`: la tele lo
+  enseña al momento.
+- **El aviso del cambio en la app** (`maybeNotice`, `openSheet('notice')`): una vez a quien
+  reservó en los últimos 120 días y no ha elegido nada desde `NOTICE_SINCE` (2 dic), con las tres
+  opciones y marcada la de hoy («Solo mi nombre y mi hora» si no eligió). Abrirlo cuenta como
+  visto en ese teléfono (`habit_screen_notice_162:<uid>`); elegir lo guarda en la base. Gana a la
+  invitación de primera reserva, que ya no sale el mismo día. Todas las hojas marcan la opción
+  actual.
+
 ## Entrena con David: las clases las abre David (27 nov 2026, migración 157)
 
 Hasta la 155 cada día de clase con David era una migración (fechas en `david_pilot_is_day()`,

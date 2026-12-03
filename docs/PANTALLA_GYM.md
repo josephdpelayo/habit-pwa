@@ -268,3 +268,7 @@ regla de la fase 1: quien tiene reserva activa sale con su nombre corto en la fr
 salvo quien elija «No aparecer». La rutina se sigue eligiendo aparte. El reloj va grande y con
 segundos.
 
+**Avisos del gym y aviso del cambio (2 dic 2026, migración 163).** El admin publica avisos
+cortos desde el control y entran a la rotación de la esquina hasta su fecha. La app le avisa una
+vez a cada socio que su nombre sale en la tele con reserva, con las tres opciones para elegir.
+
