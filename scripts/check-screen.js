@@ -293,4 +293,19 @@ for (const l of ['es', 'en']) {
 }
 assert.ok(tvPage.includes("tv.rpc('gym_screen_promo'"), 'la tele pide los lugares');
 
+// ── Quien tiene reserva sale con su nombre (migración 162) ───────────────
+const sql162 = read('migrations/162_gym_screen_names_default.sql');
+assert.ok(/coalesce\(p\.visibility, 'name'\)/.test(sql162), 'sin preferencia guardada sale con su nombre');
+assert.ok(/filter \(where v\.visibility <> 'hidden'\)/.test(sql162), 'quien eligió «No aparecer» sigue sin salir de la base');
+assert.ok(/count\(\*\) filter \(where v\.visibility = 'routine' and v_now >= v\.start_at - interval '10 minutes'\) over \(\)/.test(sql162), 'la cuenta de «sola en pantalla» es de tarjetas de rutina');
+assert.ok(tvPage.includes("inGym.filter(p=>p.visibility==='routine'||p.live)"), 'la tele da tarjeta solo a la rutina, igual que el servidor');
+assert.ok(tvPage.includes('rosterHtml(inGym'), 'la lista de abajo es de todos los que están en el gym');
+const anon162 = [...sql162.matchAll(/grant execute on function ([\w.]+)\([^)]*\) to ([^;]+);/g)].filter((m) => /\banon\b/.test(m[2])).map((m) => m[1]);
+assert.deepEqual(anon162, ['public.gym_screen_state'], 'la 162 solo vuelve a conceder la función de la tele');
+for (const l of ['es', 'en']) {
+  assert.ok(!/Nadie sale si no lo activa|Nobody shows up unless/.test(H.TEXT[l].body), l + ': la app ya no promete que nadie sale');
+  assert.ok(H.TEXT[l].body.includes(H.TEXT[l].vis.hidden.replace(/’/g, '’')), l + ': la app dice cómo no salir');
+}
+assert.ok(/\|\| 'name'; \}/.test(read('habit-screen.js')), 'en Perfil, sin elegir nada cuenta como nombre y hora');
+
 console.log('check-screen: ok');

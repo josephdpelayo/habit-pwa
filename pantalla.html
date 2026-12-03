@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/habit-screen.js?v=20261202-1"></script>
+<script src="/habit-screen.js?v=20261202-2"></script>
 <!--
   La pantalla del gym (docs/PANTALLA_GYM.md, migración 152). Dos modos en el mismo archivo:
 
@@ -61,7 +61,8 @@ h1::first-letter{text-transform:uppercase}
 .live{display:inline-flex;align-items:center;gap:.6em;border:1px solid rgba(32,212,146,.32);background:rgba(32,212,146,.1);color:var(--green);border-radius:999px;padding:.55em 1.05em;font-size:clamp(10px,1.4vh,17px);font-weight:900;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
 .live i{width:.62em;height:.62em;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor;animation:pulse 1.6s ease-in-out infinite}
 .live.warn{border-color:rgba(245,184,75,.35);background:rgba(245,184,75,.1);color:var(--amber)}
-.clock{font-size:clamp(18px,3.6vh,46px);font-weight:800;font-variant-numeric:tabular-nums;color:var(--gl)}
+.clock{font-size:clamp(30px,6.6vh,88px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--white);white-space:nowrap}
+.clock span{font-size:.5em;color:var(--bl);margin-left:.06em;font-weight:800}
 @keyframes pulse{50%{opacity:.35}}
 
 /* ── Quién está ── */
@@ -177,10 +178,18 @@ h1::first-letter{text-transform:uppercase}
 .later .it b{font-variant-numeric:tabular-nums;color:var(--gl)}
 .later .it u{text-decoration:none;color:var(--gray);font-weight:600}
 .later .dot{width:.6em;height:.6em;border-radius:50%;background:var(--c,var(--blue))}
-.foot{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding-top:clamp(8px,1.4vh,18px);border-top:1px solid var(--line);font-size:clamp(11px,1.6vh,20px);color:var(--gray);font-weight:600;min-height:1.6em}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:clamp(8px,1.4vh,18px);border-top:1px solid var(--line);font-size:clamp(11px,1.6vh,20px);color:var(--gray);font-weight:600;min-height:1.6em}
 
 .fs-btn{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:20;border:1px solid rgba(255,255,255,.14);background:rgba(20,20,22,.85);color:var(--gl);border-radius:12px;padding:10px 14px;font:700 12px 'Inter',sans-serif;letter-spacing:.06em;cursor:pointer;opacity:.85;transition:opacity .3s}
 body.idle .fs-btn{opacity:0;pointer-events:none}
+/* ── Abajo a la izquierda: quién está en el gym ahora (162) ── */
+#foot-t{flex:1;min-width:0}
+.roster{display:flex;flex-wrap:wrap;align-items:center;gap:clamp(8px,.9vw,16px) clamp(10px,1.1vw,22px);max-height:calc(2 * clamp(36px,5.2vh,64px) + clamp(8px,.9vw,16px));overflow:hidden}
+.roster .rs-k{font-size:clamp(11px,1.7vh,21px);font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:var(--green);margin-right:.3em}
+.roster .rs-i{display:inline-flex;align-items:baseline;gap:.5em;background:var(--card);border-radius:999px;padding:.45em 1em;font-size:clamp(15px,2.6vh,34px);white-space:nowrap}
+.roster .rs-i b{color:var(--white);font-weight:900}
+.roster .rs-i small{font-size:.62em;color:var(--gray);font-weight:700;font-variant-numeric:tabular-nums}
+.roster .rs-more{font-size:clamp(13px,2vh,26px);color:var(--gray);font-weight:700}
 /* ── El QR para apuntarse (abajo a la derecha) ── */
 .qr{flex:none;display:flex;align-items:center;gap:clamp(10px,1vw,18px)}
 .qr-t{display:flex;flex-direction:column;align-items:flex-end;gap:.2em;text-align:right;line-height:1.15;max-width:min(44vw,760px)}
@@ -248,13 +257,13 @@ body.control .qr{display:none}
   </header>
   <main class="main" id="main" aria-live="polite"></main>
   <footer class="foot" id="foot"><span id="foot-t"></span>
-    <div class="qr" id="qr" hidden><div class="qr-t"><b id="qr-title"></b><span id="qr-sub"></span></div><img id="qr-img" src="/icons/qr-pantalla.svg?v=20261202-1" alt="" width="120" height="120"></div>
+    <div class="qr" id="qr" hidden><div class="qr-t"><b id="qr-title"></b><span id="qr-sub"></span></div><img id="qr-img" src="/icons/qr-pantalla.svg?v=20261202-2" alt="" width="120" height="120"></div>
   </footer>
 </div>
 <button class="fs-btn" id="fs" type="button"></button>
 
 <script>
-const PANTALLA_VERSION='20261202-1';
+const PANTALLA_VERSION='20261202-2';
 const SUPABASE_URL='https://pmpjteuqjusbiduevbwq.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtcGp0ZXVxanVzYmlkdWV2YndxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2OTI1NjUsImV4cCI6MjA5MzI2ODU2NX0.XbMzZoo2yqtrD8znLnyo_1zDfrdJAvAPj1lqGOyXnLw';
 const SCREEN_ID='main';
@@ -343,6 +352,7 @@ function makeDemo(){
     {key:'d3',name:'Sofía L.',start_at:iso(t0-80*min),end_at:iso(t0+10*min),visibility:'routine',
       routine:{source:'session',title:'Tirón',color:'#a855f7',status:'done',board_id:'b3',started_at:iso(t0-75*min),completed_at:iso(t0-4*min),exercises:pull,overlay:[],sets:setsFor(pull,99)}},
     {key:'d4',name:'Diego T.',start_at:iso(t0-5*min),end_at:iso(t0+85*min),visibility:'name',routine:null},
+    {key:'d7',name:'Valeria S.',start_at:iso(t0-20*min),end_at:iso(t0+70*min),visibility:'name',routine:null},
     {key:'d5',name:'Lucía G.',start_at:iso(t0+55*min),end_at:iso(t0+145*min),visibility:'routine',
       routine:{source:'plan',title:'Pierna B',color:'#f97316',status:'planned',board_id:'b4',exercises:legs,overlay:[],sets:[]}},
     {key:'d6',name:'Mario P.',start_at:iso(t0+115*min),end_at:iso(t0+205*min),visibility:'name',routine:null}
@@ -355,10 +365,10 @@ function makeDemo(){
     ana.live=Object.assign({},ana.live,{focus_key:'h2',focus_idx:0});
     ana.media=Object.fromEntries(makeDemoDaily().exercises.map((e,i)=>['h'+i,e.media]));
   }
-  // En ?demo=rutina nadie está en el gym todavía: solo quedan las reservas de más tarde.
-  // En ?demo=vivo solo Ana.
-  const shown=DEMO_ROUTINE?people.filter(p=>Date.parse(p.start_at)>t0+10*min)
-    :DEMO_SOLO?people.filter(p=>p.key==='d1'||Date.parse(p.start_at)>t0+10*min):people;
+  // En ?demo=rutina nadie enseña su rutina: en el gym solo quienes salen con su nombre (van en la
+  // lista de abajo) y las reservas de más tarde. En ?demo=vivo, Ana y ellos.
+  const nameOnly=p=>p.visibility==='name'||Date.parse(p.start_at)>t0+10*min;
+  const shown=DEMO_ROUTINE?people.filter(nameOnly):DEMO_SOLO?people.filter(p=>p.key==='d1'||nameOnly(p)):people;
   return {ok:true,mode:'on',name:'Demo',lang:params.get('lang')==='en'?'en':'es',now:iso(t0),hidden_now:DEMO_ROUTINE?0:1,people:shown};
 }
 // Cada pocos segundos, la siguiente serie pendiente de quien está entrenando se palomea; al
@@ -472,24 +482,26 @@ function initTv(){
     // «En el gym» desde 10 min antes de su reserva, como la puerta.
     const inGym=people.filter(p=>now>=p.start-10*60000&&now<p.end);
     const later=people.filter(p=>now<p.start-10*60000);
-    // Quien transmite y está sola en pantalla: su rutina ocupa la tele entera, como la del día.
-    const solo=inGym.length===1&&isSoloLive(inGym[0])?inGym[0]:null;
-    // Nadie en pantalla: la rutina del día ocupa el lugar del reloj grande.
-    const showDaily=!inGym.length&&!!(daily&&daily.exercises&&daily.exercises.length);
+    // Tarjeta grande solo para quien enseña su rutina (o transmite); quien sale solo con su
+    // nombre —y desde la 162, quien no eligió nada— va en la lista de abajo (rosterHtml).
+    const cards=inGym.filter(p=>p.visibility==='routine'||p.live);
+    // Quien transmite y es la única tarjeta: su rutina ocupa la tele entera, como la del día.
+    const solo=cards.length===1&&isSoloLive(cards[0])?cards[0]:null;
+    // Sin tarjetas: la rutina del día ocupa el lugar del reloj grande.
+    const showDaily=!cards.length&&!!(daily&&daily.exercises&&daily.exercises.length);
     const stage=solo?'live':showDaily?'daily':'';
     if(!$('pv'))main.innerHTML='<div class="pv" id="pv"></div><div class="dv" id="dv" hidden></div><div id="lv"></div>';
-    const sig=JSON.stringify([inGym.map(p=>p.key),later.map(p=>p.key),data.people,stage]);
+    const sig=JSON.stringify([inGym.map(p=>p.key),later.map(p=>p.key),data.people,stage,data.hidden_now|0]);
     if(sig!==peopleSig){
       peopleSig=sig;
-      $('pv').innerHTML=stage?'':inGym.length?gridHtml(inGym):emptyHtml(later.length);
+      $('pv').innerHTML=stage?'':cards.length?gridHtml(cards):emptyHtml(later.length);
       $('pv').hidden=!!stage;
       $('lv').innerHTML=later.length?laterHtml(later):'';
+      $('foot-t').innerHTML=rosterHtml(inGym,data.hidden_now|0);
       fitCards();
     }
     paintStage(stage,solo);
     tickTimers();
-    const hidden=data.hidden_now|0;
-    $('foot-t').textContent=hidden?t().hiddenNow(hidden):'';
     $('qr').hidden=NO_QR;
   }
   function paintChrome(){
@@ -747,6 +759,17 @@ function initTv(){
       while(ul.children.length>min&&ul.scrollHeight>ul.clientHeight+1){ul.lastElementChild.remove();rest++;label();}
     });
   }
+  // Quién está en el gym ahora: nombre corto y hasta qué hora, por orden de llegada. Quien eligió
+  // «No aparecer» solo se cuenta. Lo que no cabe en dos renglones se resume en «+N».
+  function rosterHtml(list,hidden){
+    const T=t();
+    if(!list.length&&!hidden)return '';
+    const sorted=list.slice().sort((a,b)=>a.start-b.start||String(a.name).localeCompare(String(b.name)));
+    const shown=sorted.slice(0,10),extra=sorted.length-shown.length+hidden;
+    return '<div class="roster"><span class="rs-k">'+esc(T.inGym)+'</span>'
+      +shown.map(p=>'<span class="rs-i"><b>'+esc(p.name||T.member)+'</b><small>'+esc(T.until(fmtTime(new Date(p.end))))+'</small></span>').join('')
+      +(extra?'<span class="rs-more">'+esc(list.length?T.more(extra):T.hiddenNow(extra))+'</span>':'')+'</div>';
+  }
   function laterHtml(list){
     const T=t();
     return '<div class="later"><span class="tag">'+esc(T.next)+'</span>'+list.slice(0,8).map(p=>{
@@ -762,7 +785,8 @@ function initTv(){
   // ── Cada segundo: relojes y cronómetros, sin repintar las tarjetas ───────────
   function tickTimers(){
     const now=serverNow();
-    $('clock').textContent=fmtTime(now);
+    const sec=String(new Intl.DateTimeFormat('en-US',{second:'2-digit',timeZone:'America/Mazatlan'}).format(now)).padStart(2,'0');
+    $('clock').innerHTML=esc(fmtTime(now))+'<span>'+esc(sec)+'</span>';
     const big=document.getElementById('big-clock');
     if(big){
       const s=new Intl.DateTimeFormat('en-US',{second:'2-digit',timeZone:'America/Mazatlan'}).format(now);
@@ -922,7 +946,7 @@ function screenBehaviour(onVisible){
 // selector de idioma, manda el del teléfono.
 const CONTROL_TEXT={
   es:{kicker:'Control',title:'Pantalla del gym',screen:'Pantalla',on:'Encendida',off:'Apagada',
-    onHelp:'Los socios ya ven la opción en Perfil, y a quien tenga reserva se le pregunta una vez si quiere salir.',
+    onHelp:'Quien tiene reserva sale con su nombre en la lista de abajo de la tele. En Perfil cada quien elige si sale también su rutina o si no aparece.',
     offHelp:'Apagada, la app no le enseña nada a nadie y la tele solo muestra la hora.',
     tvLang:'Idioma de la tele',address:'Dirección de la tele',
     addressHelp:o=>'Ábrela una vez en el aparato de la tele: se queda recordada y después basta '+o+'/pantalla. Sin la llave no se ve nada.',
@@ -950,7 +974,7 @@ const CONTROL_TEXT={
     dailyHelp:'Sale en la tele cuando no hay nadie en pantalla. En automático cambia cada día, una rutina básica tras otra.',
     dailyToday:n=>'Hoy toca: '+n,dailyDone:'Rutina del día cambiada'},
   en:{kicker:'Control',title:'Gym screen',screen:'Screen',on:'On',off:'Off',
-    onHelp:'Members now see the option in Profile, and anyone with a booking is asked once whether they want to show up.',
+    onHelp:'Anyone with a booking shows up by name in the list at the bottom of the TV. In Profile each member chooses whether their workout shows too, or not to show up.',
     offHelp:'While it’s off, the app shows nothing to anyone and the TV only shows the time.',
     tvLang:'TV language',address:'TV address',
     addressHelp:o=>'Open it once on the TV device: it’s remembered, and after that '+o+'/pantalla is enough. Without the key nothing shows.',

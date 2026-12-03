@@ -1109,9 +1109,10 @@ y con la llave pública cualquiera mandaba avisos a todos.
 `pantalla.html` + `habit-screen.js` + migración 152; el plan completo (fases 2–4: transmitir el
 entreno en vivo) está en `docs/PANTALLA_GYM.md`. La tele enseña **quién reservó y está en el gym
 ahora** (desde 10 min antes, como la puerta), su rutina del día con las series que lleva, y las
-reservas de más tarde. **Nadie sale hasta que lo activa** (Joseph, 24 nov): `gym_screen_prefs`
-nace `hidden` y una persona sin fila cuenta como `hidden`; el filtro es del servidor, y de esas
-personas solo se manda cuántas hay.
+reservas de más tarde. ~~Nadie sale hasta que lo activa~~ (Joseph, 24 nov) **cambió el 2 dic
+2026 (migración 162): quien tiene reserva sale con su nombre corto** en la lista de abajo; solo
+quien eligió «No aparecer» (`gym_screen_prefs.visibility = 'hidden'`) no sale y se cuenta. Sin
+fila cuenta como `name`. El filtro es del servidor.
 
 - **La tele no inicia sesión y no lee tablas**: todo sale de `gym_screen_state(screen, key)`,
   security definer, la única función que `anon` ejecuta. Pide la **llave de la pantalla**
@@ -1271,6 +1272,19 @@ los lugares de una hora son el mínimo de sus tres medias horas en `habit_slot_s
 las clases son las abiertas de los próximos 7 días con `david_pilot_remaining`, más de 32 min
 antes (como `david_pilot_slots`). La tele la pide cada 2 min (17 ms). `makeDemoPromo` llena la
 esquina en `?demo`.
+
+**La tele es la principal y abajo va quién está en el gym (2 dic 2026, migración 162).**
+Joseph eligió «Todos, con nombre corto»: sin preferencia guardada, una persona con reserva activa
+sale como `name`. Tres niveles, de cada quien en Perfil → Pantalla del gym: `hidden` («No
+aparecer», solo se cuenta), `name` (la lista de abajo, «Ana P. · hasta las 20:30») y `routine`
+(además su tarjeta grande con lo que lleva). **Las tarjetas grandes ya solo son de `routine` o de
+quien transmite**; antes `name` tenía una tarjeta delgada y eso quitaba la rutina del día en
+cuanto llegaba alguien. La lista (`rosterHtml`, abajo a la izquierda junto al QR) es de todos los
+que están en el gym, en orden de llegada, hasta 10 y luego «+N». La cuenta de la 159 para
+«sola en pantalla» ahora es de tarjetas de rutina, igual en la tele. En la app, el texto ya no
+promete «Nadie sale si no lo activa»; la invitación ofrece «No aparecer» como elección (antes
+«Ahora no» guardaba `hidden`) y cerrarla con × la deja para después. El reloj de arriba es grande
+y con segundos.
 
 ## Entrena con David: las clases las abre David (27 nov 2026, migración 157)
 

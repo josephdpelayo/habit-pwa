@@ -263,3 +263,8 @@ con qué versión y si le corren los videos. Detalle en CLAUDE.md.
 «Sal en la pantalla», los lugares libres de hoy (QR a Reservar) y la próxima clase de David
 con lugar (QR a su tarjeta en Inicio). Solo cuentas, nunca quién. Detalle en CLAUDE.md.
 
+**La tele como principal y quién está en el gym (2 dic 2026, migración 162).** Joseph cambió la
+regla de la fase 1: quien tiene reserva activa sale con su nombre corto en la franja de abajo,
+salvo quien elija «No aparecer». La rutina se sigue eligiendo aparte. El reloj va grande y con
+segundos.
+

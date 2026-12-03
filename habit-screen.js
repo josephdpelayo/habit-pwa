@@ -38,8 +38,8 @@
       vis: { hidden: 'No aparecer', name: 'Solo mi nombre y mi hora', routine: 'Mi nombre y mi rutina' },
       visShort: { hidden: 'No sales', name: 'Nombre y hora', routine: 'Nombre y rutina' },
       sheetTitle: 'Pantalla del gym',
-      inviteTitle: '¿Sales en la pantalla del gym?',
-      body: 'Cuando tengas reserva, la tele del gym puede enseñar tu nombre (así: «Ana P.») y la rutina que te toca, con las series que llevas. Nadie sale si no lo activa, y lo cambias cuando quieras aquí en Perfil.',
+      inviteTitle: '¿Cómo sales en la pantalla del gym?',
+      body: 'Mientras tengas reserva, la tele del gym enseña tu nombre (así: «Ana P.») y hasta qué hora entrenas. Si quieres, también tu rutina con las series que llevas. Si prefieres no salir, elige «No aparecer». Lo cambias cuando quieras aquí en Perfil.',
       notNow: 'Ahora no',
       saved: 'Listo',
       savedHidden: 'No vas a salir en la pantalla',
@@ -50,7 +50,7 @@
       inGym: 'En el gym',
       next: 'Más tarde',
       noOne: 'Nadie en pantalla',
-      noOneSub: 'Quien quiera salir aquí lo activa en la app: Perfil → Pantalla del gym.',
+      noOneSub: 'Quien tiene reserva sale aquí. Cómo sales lo eliges en la app: Perfil → Pantalla del gym.',
       hiddenNow: (n) => n === 1 ? '1 persona más entrenando' : n + ' personas más entrenando',
       freeTraining: 'Entreno libre',
       noRoutine: 'Sin rutina para hoy',
@@ -123,8 +123,8 @@
       vis: { hidden: 'Don’t show me', name: 'Only my name and time', routine: 'My name and my workout' },
       visShort: { hidden: 'Hidden', name: 'Name and time', routine: 'Name and workout' },
       sheetTitle: 'Gym screen',
-      inviteTitle: 'Want to be on the gym screen?',
-      body: 'When you have a booking, the gym TV can show your name (like “Ana P.”) and today’s workout, with the sets you’ve done. Nobody shows up unless they turn it on, and you can change it any time here in Profile.',
+      inviteTitle: 'How do you show up on the gym screen?',
+      body: 'While you have a booking, the gym TV shows your name (like “Ana P.”) and until when you’re training. If you like, your workout too, with the sets you’ve done. If you’d rather not show up, choose “Don’t show me”. You can change it any time here in Profile.',
       notNow: 'Not now',
       saved: 'Saved',
       savedHidden: 'You won’t show up on the screen',
@@ -134,7 +134,7 @@
       inGym: 'At the gym',
       next: 'Later today',
       noOne: 'Nobody on screen',
-      noOneSub: 'To show up here, turn it on in the app: Profile → Gym screen.',
+      noOneSub: 'Anyone with a booking shows up here. Choose how in the app: Profile → Gym screen.',
       hiddenNow: (n) => n === 1 ? '1 more person training' : n + ' more people training',
       freeTraining: 'Free workout',
       noRoutine: 'No workout today',
@@ -407,7 +407,8 @@
     return state.loading;
   }
 
-  function visibility() { return (state.pref && state.pref.visibility) || 'hidden'; }
+  // Sin preferencia guardada sale con su nombre (migración 162, Joseph 2 dic 2026).
+  function visibility() { return (state.pref && state.pref.visibility) || 'name'; }
 
   function paintSection() {
     if (!doc) return;
@@ -459,7 +460,8 @@
     const el = ensureSheet();
     const cur = visibility();
     const opts = ['routine', 'name', 'hidden'].map((v) => {
-      const label = invite && v === 'hidden' ? t.notNow : t.vis[v];
+      // «No aparecer» es una elección, no un «ahora no»: cerrar con × es lo que deja para después.
+      const label = t.vis[v];
       const on = !invite && v === cur;
       return '<button type="button" class="hscr-opt' + (on ? ' on' : '') + '" data-scr="set" data-v="' + v + '">'
         + '<span>' + esc(label) + '</span>' + (on ? '<i aria-hidden="true">✓</i>' : '') + '</button>';
