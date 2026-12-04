@@ -295,7 +295,12 @@ Core tables:
   traduce. Las funciones `legacy*` de app.html son el camino previo a la 120 y se pueden borrar.
   **Cuidado con NULL en esas reglas**: `plan_id in ('im','gm')` con `plan_id` null da null, y
   `false or null` también; sin `coalesce`, una cuenta nueva sin plan ni visitas reservaba y
-  quedaba en −1 (encontrado antes de correr la 120, probado contra Postgres real)
+  quedaba en −1 (encontrado antes de correr la 120, probado contra Postgres real).
+  **`profiles.booking_unrestricted`** (migración 164, 3 dic 2026) quita a quien lo tiene la
+  reserva por día, los 7 días (en la app el calendario llega a 60) y la ventana 12 h / 2 h; el
+  cupo, los bloqueos, el pasado y encimar reservas propias siguen. Lo tienen las cuentas de
+  socio de David, Arturo Román y Joseph (con `im` de cortesía hasta 2038); sus cuentas de admin
+  entran al panel y no reservan. Solo admin/servidor lo cambia (`guard_profile_billing`)
 - `slot_blocks` — admin-created manual blocks
 - `payments` — payment records (Stripe and manual)
 - `door_commands` — queue of door open requests with Shelly execution status

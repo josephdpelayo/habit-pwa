@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="HABIT">
 <meta name="application-name" content="HABIT">
-<link rel="manifest" href="/manifest.json?v=20261203-1">
-<link rel="apple-touch-icon" sizes="120x120" href="/icons/icon-120.png?v=20261203-1">
-<link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png?v=20261203-1">
-<link rel="apple-touch-icon" sizes="167x167" href="/icons/icon-167.png?v=20261203-1">
-<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=20261203-1">
-<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png?v=20261203-1">
+<link rel="manifest" href="/manifest.json?v=20261203-2">
+<link rel="apple-touch-icon" sizes="120x120" href="/icons/icon-120.png?v=20261203-2">
+<link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png?v=20261203-2">
+<link rel="apple-touch-icon" sizes="167x167" href="/icons/icon-167.png?v=20261203-2">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=20261203-2">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png?v=20261203-2">
 <title>HABIT</title>
 <!-- Con id a propósito: scripts/check-training.js toma la primera etiqueta script sin
      atributos como el script principal de la app y la compila. -->
@@ -25,7 +25,7 @@
   var crew=/^\/crew(\/|$)/.test(location.pathname);
   window.HABIT_BRAND=crew?'crew':'gym';
   if(!crew)return;
-  var v='20261203-1';
+  var v='20261203-2';
   document.documentElement.classList.add('brand-crew');
   document.title='HABIT Crew';
   document.querySelectorAll('meta[name="apple-mobile-web-app-title"],meta[name="application-name"]')
@@ -40,12 +40,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Share+Tech+Mono&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/skandi-recovery.js?v=20261203-1"></script>
-<script src="/body-figure.js?v=20261203-1"></script>
-<script src="/habit-training.js?v=20261203-1"></script>
-<script src="/habit-share.js?v=20261203-1"></script>
-<script src="/habit-activity.js?v=20261203-1"></script>
-<script src="/habit-screen.js?v=20261203-1"></script>
+<script src="/skandi-recovery.js?v=20261203-2"></script>
+<script src="/body-figure.js?v=20261203-2"></script>
+<script src="/habit-training.js?v=20261203-2"></script>
+<script src="/habit-share.js?v=20261203-2"></script>
+<script src="/habit-activity.js?v=20261203-2"></script>
+<script src="/habit-screen.js?v=20261203-2"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
@@ -4128,7 +4128,7 @@ const GYM_ONLY_VIEWS=['book','planes','historial','shop'];
 const GYM_APP_URL='/';
 document.querySelectorAll('.brand-name').forEach(el=>{el.textContent=BRAND_NAME;});
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtcGp0ZXVxanVzYmlkdWV2YndxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2OTI1NjUsImV4cCI6MjA5MzI2ODU2NX0.XbMzZoo2yqtrD8znLnyo_1zDfrdJAvAPj1lqGOyXnLw';
-const APP_VERSION='20261203-1';
+const APP_VERSION='20261203-2';
 // La pierna va separada en cuádriceps, femorales y pantorrillas: la figura
 // corporal pinta esas tres regiones por separado y el motor de recuperación les
 // da ventanas de descanso distintas. 'Piernas' sigue reconociéndose al leer
@@ -4872,7 +4872,7 @@ async function initApp(){
 // Each slot has capacity 4.
 // No slot affects any other slot's count — they are fully independent.
 
-const CAP=4, SLOTS_PER_HOUR=2, TOTAL_SLOTS=48, SLOT_DUR=30, BOOKING_SLOTS=3, BOOKING_SLOTS_SHORT=2, BOOKING_ADVANCE_DAYS=7, ADMIN_BLOCK_ADVANCE_DAYS=14; // 3×30=90min, 2×30=60min
+const CAP=4, SLOTS_PER_HOUR=2, TOTAL_SLOTS=48, SLOT_DUR=30, BOOKING_SLOTS=3, BOOKING_SLOTS_SHORT=2, BOOKING_ADVANCE_DAYS=7, UNRESTRICTED_ADVANCE_DAYS=60, ADMIN_BLOCK_ADVANCE_DAYS=14; // 3×30=90min, 2×30=60min
 const BEFORE_MIN=10, CANCEL_H=12, CANCEL_WINDOW_H=2;
 const MXN=v=>'$'+Number(v).toLocaleString('es-MX');
 // Dinero real recibido: Stripe (neto, ya con su comisión descontada),
@@ -5073,8 +5073,10 @@ function fmtDS(ds){const p=parseDS(ds),dow=new Date(Date.UTC(p.y,p.m-1,p.d,12,0,
 function maxD(){return dateObjFromDS(addDaysDS(mazToday(),BOOKING_ADVANCE_DAYS));}
 // Caps how far ahead a member can book: the usual advance window, or their
 // membership/visit expiry date if that comes sooner (avoids bookings past vigencia).
+// booking_unrestricted (164): el equipo no tiene los 7 días; el calendario llega a 60.
+function bookingUnrestricted(){return!!(sbProfile&&sbProfile.booking_unrestricted);}
 function maxBookableDS(){
-  const cap=addDaysDS(mazToday(),BOOKING_ADVANCE_DAYS);
+  const cap=addDaysDS(mazToday(),bookingUnrestricted()?UNRESTRICTED_ADVANCE_DAYS:BOOKING_ADVANCE_DAYS);
   const exp=curUser&&curUser.planExpiry?dsFromIsoMaz(curUser.planExpiry):null;
   return exp&&exp<cap?exp:cap;
 }
@@ -5580,7 +5582,8 @@ function canStartAt(ds,idx,isGrupal,slotsNeeded,excludeBookingId){
       const bkEnd=bkStart+bkLen*SLOT_DUR*60000;
       if(newStart<bkEnd&&newEnd>bkStart) return{ok:false,reason:'duplicate'};
     }
-    if(!excludeBookingId&&otherBookings.filter(b=>b.ds===ds).length>=1) return{ok:false,reason:'max1'};
+    // booking_unrestricted (164): el equipo reserva varias veces el mismo día.
+    if(!excludeBookingId&&!bookingUnrestricted()&&otherBookings.filter(b=>b.ds===ds).length>=1) return{ok:false,reason:'max1'};
   }
   if(isGrupal){
     let minFree=CAP;
@@ -8077,6 +8080,7 @@ async function doWaitlist(){
 function canCancelBk(b){
   const sessionMs=mazDateMs(b.ds,b.startIdx);
   if(sessionMs<=mazNow().getTime())return false;
+  if(bookingUnrestricted())return true; // 164: sin ventana de cancelación
   const hoursUntilSession=(sessionMs-mazNow().getTime())/3600000;
   if(hoursUntilSession>=CANCEL_H)return true;
   if(!b.createdAt)return false;
