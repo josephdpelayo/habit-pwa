@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/habit-screen.js?v=20261204-1"></script>
+<script src="/habit-screen.js?v=20261204-2"></script>
 <!--
   La pantalla del gym (docs/PANTALLA_GYM.md, migración 152). Dos modos en el mismo archivo:
 
@@ -301,13 +301,13 @@ body.control .qr{display:none}
   </header>
   <main class="main" id="main" aria-live="polite"></main>
   <footer class="foot" id="foot"><span id="foot-t"></span>
-    <div class="qr" id="qr" hidden><div class="qr-t"><i id="qr-k"></i><b id="qr-title"></b><span id="qr-sub"></span></div><img id="qr-img" src="/icons/qr-pantalla.svg?v=20261204-1" alt="" width="120" height="120"></div>
+    <div class="qr" id="qr" hidden><div class="qr-t"><i id="qr-k"></i><b id="qr-title"></b><span id="qr-sub"></span></div><img id="qr-img" src="/icons/qr-pantalla.svg?v=20261204-2" alt="" width="120" height="120"></div>
   </footer>
 </div>
 <button class="fs-btn" id="fs" type="button"></button>
 
 <script>
-const PANTALLA_VERSION='20261204-1';
+const PANTALLA_VERSION='20261204-2';
 const SUPABASE_URL='https://pmpjteuqjusbiduevbwq.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtcGp0ZXVxanVzYmlkdWV2YndxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2OTI1NjUsImV4cCI6MjA5MzI2ODU2NX0.XbMzZoo2yqtrD8znLnyo_1zDfrdJAvAPj1lqGOyXnLw';
 const SCREEN_ID='main';
@@ -710,9 +710,26 @@ function initTv(){
     }
     if(!best)return;
     grid.style.setProperty('--cols',best.cols);
-    grid.style.setProperty('--mw',Math.floor(best.mw)+'px');
-    grid.style.setProperty('--mh',Math.floor(best.mh)+'px');
-    grid.style.setProperty('--fs',Math.floor(best.fs)+'px');
+    const apply=()=>{
+      grid.style.setProperty('--mw',Math.floor(best.mw)+'px');
+      grid.style.setProperty('--mh',Math.floor(best.mh)+'px');
+      grid.style.setProperty('--fs',Math.floor(best.fs)+'px');
+    };
+    apply();
+    // La cuenta de arriba supone nombres de dos renglones. Un nombre largo («Peso muerto
+    // convencional», «Extension femoral maquina») ocupa tres y una palabra larga no cabe a lo
+    // ancho: los cuadros crecían más que su zona y se subían encima del título y del coach.
+    // Se mide lo que de verdad ocupó y se achica la letra (y, si ya no da, el video) hasta que quepa.
+    for(let i=0;i<16;i++){
+      const g=grid.getBoundingClientRect();
+      const over=[...grid.children].some(c=>{
+        const r=c.getBoundingClientRect(),b=c.querySelector('figcaption b');
+        return r.bottom>g.bottom+1||r.top<g.top-1||(b&&b.scrollWidth>b.clientWidth+1);
+      });
+      if(!over)break;
+      if(best.fs>14)best.fs*=.9;else{best.mh*=.92;best.mw=best.mh*9/16;}
+      apply();
+    }
   }
   function bigClockHtml(){return '<div class="big-clock" id="big-clock"></div>';}
   function emptyHtml(hasLater){
@@ -959,6 +976,8 @@ function initTv(){
 
   let resizeT=null;
   const relayout=()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{peopleSig='';render();layoutDaily();},200);};
+  // La letra Inter llega después del primer acomodo y cambia lo que mide cada nombre.
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>layoutDaily());
   addEventListener('resize',relayout);
   if(narrowMq.addEventListener)narrowMq.addEventListener('change',relayout);
 
