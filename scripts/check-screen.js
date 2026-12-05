@@ -333,4 +333,22 @@ assert.ok(tvPage.includes("const stage=hasDaily?'daily':solo?'live':'';"), 'con 
 assert.ok(tvPage.includes("const solo=!hasDaily&&"), 'la vista en grande de quien transmite solo sale sin rutina del día');
 assert.ok(tvPage.includes('liveStripHtml(casters)') && tvPage.includes('markDailyLive(casters)'), 'quien transmite va en la franja en vivo y marca su cuadro');
 
+// ── El pizarrón de la semana y el coach de cada día (165) ────────────────
+const sql165 = read('migrations/165_gym_screen_week.sql');
+const anon165 = [...sql165.matchAll(/grant execute on function ([\w.]+)\([^)]*\) to ([^;]+);/g)].filter((m) => /\banon\b/.test(m[2])).map((m) => m[1]);
+assert.deepEqual(anon165, ['public.gym_screen_daily'], 'la tele recibe el coach dentro de la rutina del día, con su llave');
+for (const fn of ['gym_screen_week_set', 'gym_screen_daily_options', 'gym_screen_set_daily']) {
+  assert.ok(new RegExp(`grant execute on function public\\.${fn}\\([^)]*\\) to authenticated;`).test(sql165), fn + ' es de quien tiene sesión');
+  assert.ok(new RegExp(`function public\\.${fn}[\\s\\S]*?NOT_ADMIN`).test(sql165), fn + ' solo para admins');
+}
+assert.ok(/revoke all on public\.gym_screen_week from public, anon, authenticated;/.test(sql165), 'nadie lee el pizarrón directo');
+assert.ok(/coalesce\(\s*\(select id from fixed\),\s*\(select id from week\),/.test(sql165), 'hoy manda: solo hoy → pizarrón → rotación');
+assert.ok(/s\.daily_board_on = \(now\(\) at time zone 'America\/Mazatlan'\)::date/.test(sql165), 'el fijo vale solo el día en que se puso');
+assert.ok(/extract\(isodow from/.test(sql165) && /- 1;/.test(sql165), 'lunes = 0, como coaching_week_templates');
+assert.ok(tvPage.includes("tv.rpc('gym_screen_week_set'") && tvPage.includes('weekBoxHtml()'), 'el control arma el pizarrón');
+for (const code of ['COACH_NAME', 'NO_BOARD']) assert.ok(sql165.includes(code) && tvPage.includes(code + ':'), code + ' tiene texto en el control');
+assert.ok(tvPage.includes("'<span class=\"dv-coach\">") && tvPage.includes("coach=res&&res.ok"), 'la tele enseña el coach de hoy');
+for (const l of ['es', 'en']) assert.ok(H.TEXT[l].coachToday && H.TEXT[l].adminLink, l + ': textos del coach y del acceso desde el admin');
+assert.ok(/data-admin-tab="competencia"/.test(read('habit-screen.js')) && /'\/pantalla\?control'/.test(read('habit-screen.js')), 'el admin entra al control desde su menú');
+
 console.log('check-screen: ok');

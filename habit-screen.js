@@ -118,7 +118,11 @@
       promoTomorrow: 'mañana',
       noticeKicker: 'Aviso del gym',
       daily: 'Rutina del día',
-      dailyCount: (n) => n === 1 ? '1 ejercicio' : n + ' ejercicios'
+      dailyCount: (n) => n === 1 ? '1 ejercicio' : n + ' ejercicios',
+      // El coach del día, del pizarrón de la semana (migración 165)
+      coachToday: 'Coach de hoy',
+      // Admin → Pantalla del gym (abre el control)
+      adminLink: 'Pantalla del gym'
     },
     en: {
       section: 'Gym screen',
@@ -200,7 +204,9 @@
       promoTomorrow: 'tomorrow',
       noticeKicker: 'Gym notice',
       daily: 'Workout of the day',
-      dailyCount: (n) => n === 1 ? '1 exercise' : n + ' exercises'
+      dailyCount: (n) => n === 1 ? '1 exercise' : n + ' exercises',
+      coachToday: 'Today’s coach',
+      adminLink: 'Gym screen'
     }
   };
   const doc = global.document;
@@ -827,10 +833,26 @@
     }
   }
 
+  // Admin → «Pantalla del gym»: el control (/pantalla?control) dentro de la misma app, para que
+  // cualquier admin (David, Arturo, Joseph) arme el pizarrón de la semana sin buscar la dirección.
+  // En la app instalada, ir a /pantalla?control no sale de ella y usa la misma sesión.
+  function paintAdminLink() {
+    const after = doc.querySelector('#s-admin .adm-tab[data-admin-tab="competencia"]');
+    if (!after || doc.querySelector('[data-hscr-admin]')) return;
+    const b = doc.createElement('button');
+    b.type = 'button';
+    b.className = 'adm-tab';
+    b.setAttribute('data-hscr-admin', '');
+    b.innerHTML = '<span class="adm-nav-icon">▣</span><span>' + esc(T().adminLink) + '</span>';
+    b.addEventListener('click', () => { global.location.href = '/pantalla?control'; });
+    after.insertAdjacentElement('afterend', b);
+  }
+
   function boot() {
     // Solo en las apps: la tele no tiene #s-main.
     const main = doc.getElementById('s-main');
     if (!main) return;
+    paintAdminLink();
     doc.addEventListener('click', onClick);
     doc.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
     // Cambiar de vista o de pantalla (entrar, abrir Perfil) es lo único que mueve esto.

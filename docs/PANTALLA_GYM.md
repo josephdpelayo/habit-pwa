@@ -185,6 +185,10 @@ transmitir (no tiene reservas), y nadie sale desde su casa fuera de su horario.
 cambiar la llave de la tele (y enseñar la URL nueva para escribirla en el aparato), idioma, y ver
 la vista previa. El panel no entra en `app.html`, que está congelada.
 
+Desde el 4 dic 2026 (migración 165) el control también arma **el pizarrón de la semana**: qué
+rutina sale cada día y el coach de ese día, editable por cualquier admin, más «Cambiar solo hoy».
+Se entra desde Admin → Pantalla del gym. Detalle en CLAUDE.md.
+
 ### 2.5 Privacidad
 
 **Nadie aparece hasta que lo activa.** Cada socio decide:

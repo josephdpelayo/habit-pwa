@@ -1317,6 +1317,27 @@ ella en la lista de abajo. Las tarjetas grandes y la vista en grande de quien tr
 solo vuelven si no hay rutina del día. Ese día se fijó PUSH 1 como rutina del día
 (`gym_screens.daily_board_id`; «Automática» en el control la quita).
 
+**El pizarrón de la semana y el coach de cada día (4 dic 2026, migración 165).** Joseph: que
+cualquier admin —David, Arturo o él (los tres son `role = 'admin'`)— arme qué rutina sale en la
+tele cada día y escriba el coach de ese día.
+- **`gym_screen_week`**: una fila por pantalla y día (`dow` 0 = lunes, como
+  `coaching_week_templates`) con `board_id` y `coach_name` (40). Se repite cada semana hasta que
+  alguien la cambie; sin rutina ese día rota las básicas, sin coach no enseña ninguno. Se edita
+  solo con `gym_screen_week_set` (admin; los dos vacíos borran el día; si es hoy, sube
+  `reload_nonce`). Se puede poner cualquier rutina del gym con ejercicios
+  (`gym_screen_board_ok`), no solo las básicas.
+- **El «fijar» de antes es solo hoy**: `gym_screens.daily_board_on` guarda el día en que se fijó
+  y `gym_screen_daily_board` lo respeta solo ese día. Orden: solo hoy → pizarrón → rotación.
+  `gym_screen_daily_options` dice de dónde salió (`source`: today / week / auto).
+- **La tele** recibe `coach` dentro de `gym_screen_daily` y lo enseña a la derecha del título de
+  la rutina del día («Coach de hoy · David»); sin rutina del día, en el encabezado.
+- **El control** (`/pantalla?control`) abre con «Hoy en la tele» (qué sale, de dónde, el coach y
+  «Cambiar solo hoy») y el pizarrón (siete días, rutina + coach; cada cambio se guarda solo y
+  solo repinta la caja de hoy, para no quitar el foco). Arriba, «‹ Volver a HABIT».
+- **Desde el admin**: `habit-screen.js` agrega «Pantalla del gym» al menú del admin, después de
+  Competencia (`paintAdminLink`), que lleva al control. En la app instalada no sale de ella y usa
+  la misma sesión; `app.html` no se tocó.
+
 ## Entrena con David: las clases las abre David (27 nov 2026, migración 157)
 
 Hasta la 155 cada día de clase con David era una migración (fechas en `david_pilot_is_day()`,

@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/habit-screen.js?v=20261203-2"></script>
+<script src="/habit-screen.js?v=20261204-1"></script>
 <!--
   La pantalla del gym (docs/PANTALLA_GYM.md, migración 152). Dos modos en el mismo archivo:
 
@@ -152,6 +152,11 @@ h1::first-letter{text-transform:uppercase}
 .dv-k{flex:none;font-size:clamp(11px,1.7vh,22px);font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:var(--c,var(--bl))}
 .dv-head h2{min-width:0;font-size:clamp(22px,4.4vh,60px);font-weight:900;line-height:1;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dv-n{flex:none;margin-left:auto;font-size:clamp(11px,1.7vh,22px);font-weight:700;color:var(--gray)}
+/* El coach de hoy (165): grande, a la derecha, antes de la cuenta de ejercicios */
+.dv-coach{flex:none;margin-left:auto;display:flex;align-items:baseline;gap:.5em;min-width:0;font-size:clamp(16px,3vh,40px);font-weight:900;line-height:1}
+.dv-coach small{font-size:.5em;letter-spacing:.2em;text-transform:uppercase;color:var(--c,var(--bl))}
+.dv-coach b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22vw}
+.dv-coach+.dv-n{margin-left:0}
 .dv-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));align-content:center;justify-items:center;gap:clamp(10px,1.2vw,26px)}
 .dt{margin:0;display:flex;flex-direction:column;align-items:center;gap:.4em;width:var(--mw,100%);min-width:0;font-size:var(--fs,18px)}
 .dt-m{position:relative;width:var(--mw,100%);height:var(--mh,auto);aspect-ratio:9/16;border-radius:clamp(10px,1.4vh,20px);overflow:hidden;background:var(--card2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
@@ -272,6 +277,15 @@ body.control .qr{display:none}
 .ctl .nt-t small{font-size:12px;color:var(--gray)}
 .ctl .btn.sm{padding:8px 12px;font-size:13px}
 .ctl input.sel::placeholder{color:var(--gray);font-weight:600}
+.ctl .back{color:var(--bl);font-weight:800;font-size:15px;text-decoration:none;align-self:flex-start;padding:4px 0}
+.ctl p.big{color:var(--white);font-size:16px;font-weight:800}
+.ctl p.big small{color:var(--gray);font-weight:600;font-size:13px}
+.ctl .lbl{font-size:13px;font-weight:700;color:var(--gray);margin-bottom:-6px}
+.ctl .wk{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--card2);border-radius:12px;padding:10px}
+.ctl .wk.today{box-shadow:inset 0 0 0 2px var(--blue)}
+.ctl .wk-d{grid-column:1/-1;font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}
+.ctl .wk .sel{background:var(--card);font-size:14px;padding:10px}
+@media (max-width:420px){.ctl .wk{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -287,13 +301,13 @@ body.control .qr{display:none}
   </header>
   <main class="main" id="main" aria-live="polite"></main>
   <footer class="foot" id="foot"><span id="foot-t"></span>
-    <div class="qr" id="qr" hidden><div class="qr-t"><i id="qr-k"></i><b id="qr-title"></b><span id="qr-sub"></span></div><img id="qr-img" src="/icons/qr-pantalla.svg?v=20261203-2" alt="" width="120" height="120"></div>
+    <div class="qr" id="qr" hidden><div class="qr-t"><i id="qr-k"></i><b id="qr-title"></b><span id="qr-sub"></span></div><img id="qr-img" src="/icons/qr-pantalla.svg?v=20261204-1" alt="" width="120" height="120"></div>
   </footer>
 </div>
 <button class="fs-btn" id="fs" type="button"></button>
 
 <script>
-const PANTALLA_VERSION='20261203-2';
+const PANTALLA_VERSION='20261204-1';
 const SUPABASE_URL='https://pmpjteuqjusbiduevbwq.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtcGp0ZXVxanVzYmlkdWV2YndxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2OTI1NjUsImV4cCI6MjA5MzI2ODU2NX0.XbMzZoo2yqtrD8znLnyo_1zDfrdJAvAPj1lqGOyXnLw';
 const SCREEN_ID='main';
@@ -344,7 +358,7 @@ const DEMO_SOLO=DEMO&&params.get('demo')==='vivo';
 // no dependen de nadie; la tele real usa los videos del gym de la rutina básica que toca.
 function makeDemoDaily(){
   const ex=(name,sets,reps,slug,extra)=>Object.assign({name,sets:String(sets),reps,media:['/skill-anim/'+slug+'.svg']},extra||{});
-  return {id:'demo',title:'Parada de manos · básica',color:'#2563eb',exercises:[
+  return {id:'demo',title:'Parada de manos · básica',color:'#2563eb',coach:'David',exercises:[
     ex('Preparación de muñecas',1,'60s','preparacion-de-munecas',{repsType:'time'}),
     ex('Encogimientos en pica',3,'10','encogimientos-en-pica'),
     ex('Hollow hold',3,'30s','hollow-hold',{repsType:'time'}),
@@ -436,6 +450,9 @@ function initTv(){
   // La rutina del día (migración 156): cambia una vez al día, así que se pide cada 10 min y
   // no con cada aviso. Sin la 156 se queda en null y la tele enseña el reloj como antes.
   let daily=DEMO?makeDemoDaily():null,dailyAt=0,dailySig='';
+  // El coach de hoy, del pizarrón de la semana (migración 165). Va dentro de daily cuando hay
+  // rutina del día; si no la hay, sale en el encabezado.
+  let coach=DEMO?'David':'';
   // Lugares libres de hoy y clases de David (migración 161), para la esquina del QR. Cambian
   // con cada reserva, pero en la tele basta con pedirlos cada 2 min. Sin la 161, null.
   let promo=DEMO?makeDemoPromo():null,promoAt=0;
@@ -454,8 +471,9 @@ function initTv(){
     dailyAt=Date.now();
     try{
       const{data:res,error}=await tv.rpc('gym_screen_daily',{p_screen:SCREEN_ID,p_key:key});
-      if(error){daily=null;return;}
-      daily=res&&res.ok&&res.board&&Array.isArray(res.board.exercises)&&res.board.exercises.length?res.board:null;
+      if(error){daily=null;coach='';return;}
+      coach=res&&res.ok&&typeof res.coach==='string'?res.coach:'';
+      daily=res&&res.ok&&res.board&&Array.isArray(res.board.exercises)&&res.board.exercises.length?Object.assign({},res.board,{coach}):null;
     }catch(_){dailyAt=0;}
   }
   const serverNow=()=>new Date(Date.now()+skew);
@@ -540,7 +558,7 @@ function initTv(){
   }
   function paintChrome(){
     const T=t(),now=serverNow();
-    $('kicker').textContent=T.inGym;
+    $('kicker').textContent=coach&&!daily?T.coachToday+' · '+coach:T.inGym;
     $('title').textContent=fmtDay(now);
     const live=$('live');
     live.className='live'+(fetchOk?'':' warn');
@@ -613,7 +631,9 @@ function initTv(){
   function dailyHtml(b){
     const T=t(),list=b.exercises||[];
     return '<div class="dv-head" style="--c:'+safeColor(b.color)+'"><span class="dv-k">'+esc(T.daily)+'</span>'
-      +'<h2>'+esc(b.title||'')+'</h2><span class="dv-n">'+esc(T.dailyCount(list.length))+'</span></div>'
+      +'<h2>'+esc(b.title||'')+'</h2>'
+      +(b.coach?'<span class="dv-coach"><small>'+esc(T.coachToday)+'</small><b>'+esc(b.coach)+'</b></span>':'')
+      +'<span class="dv-n">'+esc(T.dailyCount(list.length))+'</span></div>'
       +'<div class="dv-grid" style="--c:'+safeColor(b.color)+'">'+list.map((ex,i)=>{
         const target=H.targetLabel({total:H.plannedSetCount(ex),reps:ex.reps||'',repsType:ex.repsType||''});
         return '<figure class="dt" data-n="'+esc(normName(ex.name))+'"><div class="dt-m">'+mediaHtml(H.pickMedia(ex.media),i)+'<span class="dt-num">'+(i+1)+'</span><span class="dt-who"></span></div>'
@@ -1053,9 +1073,16 @@ const CONTROL_TEXT={
     tvFs:'pantalla completa',tvNoFs:'sin pantalla completa',tvLite:'modo fotos (&lite)',
     castOffHelp:'Nadie puede pasar su entreno a la tele. Apagarlo quita a quien esté transmitiendo.',
     castOnDone:'Transmisiones permitidas',castOffDone:'Transmisiones apagadas',
-    daily:'Rutina del día',dailyAuto:'Automática: rota las básicas',
-    dailyHelp:'Sale en la tele cuando no hay nadie en pantalla. En automático cambia cada día, una rutina básica tras otra.',
-    dailyToday:n=>'Hoy toca: '+n,dailyDone:'Rutina del día cambiada',
+    back:'‹ Volver a HABIT',
+    week:'Pizarrón de la semana',
+    weekHelp:'Qué rutina sale en la tele cada día y quién es el coach. Se repite cada semana hasta que lo cambies, y lo puede cambiar cualquier admin.',
+    weekAuto:'Automática (rota las básicas)',optStarters:'Rutinas básicas',optOthers:'Otras rutinas del gym',
+    coachPh:'Coach (ej. David)',todayTag:'Hoy',days:['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],
+    weekSaved:d=>d+': guardado',weekErr:{COACH_NAME:'El nombre del coach es de máximo 40 letras.',NO_BOARD:'Esa rutina ya no está disponible.'},
+    daily:'Hoy en la tele',dailyAuto:'Según el pizarrón',onlyToday:'Cambiar solo hoy',
+    dailyHelp:'Para un cambio de un día: mañana vuelve sola al pizarrón.',
+    dailyToday:n=>'Hoy sale: '+n,src:{today:'cambiada solo hoy',week:'del pizarrón',auto:'rotación automática'},
+    coachToday:n=>'Coach de hoy: '+n,dailyDone:'Rutina de hoy cambiada',
     notices:'Avisos en la tele',noticesHelp:'Salen por turnos en la esquina de abajo, junto al QR, hasta el día que pongas. Se quitan solos.',
     ntTitle:'Título (ej. Cerrado el 25 de diciembre)',ntBody:'Detalle (opcional)',ntUntil:'Se ve hasta',ntAdd:'Publicar aviso',
     ntDel:'Quitar',ntUntilShort:d=>'hasta el '+d,ntNone:'No hay avisos.',ntAdded:'Aviso publicado: la tele lo enseña en unos segundos',
@@ -1085,9 +1112,16 @@ const CONTROL_TEXT={
     tvFs:'full screen',tvNoFs:'not full screen',tvLite:'photo mode (&lite)',
     castOffHelp:'Nobody can put their workout on the TV. Turning it off removes whoever is live.',
     castOnDone:'Live workouts allowed',castOffDone:'Live workouts off',
-    daily:'Workout of the day',dailyAuto:'Automatic: rotates the basic routines',
-    dailyHelp:'Shown on the TV when nobody is on screen. On automatic it changes every day, one basic routine after another.',
-    dailyToday:n=>'Today: '+n,dailyDone:'Workout of the day changed',
+    back:'‹ Back to HABIT',
+    week:'Weekly board',
+    weekHelp:'Which workout shows on the TV each day and who the coach is. It repeats every week until you change it, and any admin can change it.',
+    weekAuto:'Automatic (rotates the basic routines)',optStarters:'Basic routines',optOthers:'Other gym routines',
+    coachPh:'Coach (e.g. David)',todayTag:'Today',days:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],
+    weekSaved:d=>d+': saved',weekErr:{COACH_NAME:'The coach’s name is 40 characters max.',NO_BOARD:'That routine is no longer available.'},
+    daily:'Today on the TV',dailyAuto:'Follow the board',onlyToday:'Change just for today',
+    dailyHelp:'For a one-day change: tomorrow it goes back to the board on its own.',
+    dailyToday:n=>'Showing today: '+n,src:{today:'changed just for today',week:'from the board',auto:'automatic rotation'},
+    coachToday:n=>'Today’s coach: '+n,dailyDone:'Today’s workout changed',
     notices:'Notices on the TV',noticesHelp:'They take turns in the bottom corner, next to the QR, until the day you set. They remove themselves.',
     ntTitle:'Title (e.g. Closed on December 25)',ntBody:'Detail (optional)',ntUntil:'Shown until',ntAdd:'Post notice',
     ntDel:'Remove',ntUntilShort:d=>'until '+d,ntNone:'No notices.',ntAdded:'Notice posted: the TV shows it in a few seconds',
@@ -1161,12 +1195,14 @@ function initControl(){
   function paint(){
     const on=screen.mode==='on';
     main.innerHTML='<div class="ctl">'
+      +'<a class="back" href="/app">'+esc(C.back)+'</a>'
       +healthHtml()
+      +dailyBoxHtml()
+      +weekBoxHtml()
       +'<div class="box"><div class="row"><span>'+esc(C.screen)+'</span><span class="seg"><button data-c="mode" data-v="on" class="'+(on?'on':'')+'">'+esc(C.on)+'</button><button data-c="mode" data-v="off" class="'+(on?'':'on')+'">'+esc(C.off)+'</button></span></div>'
       +'<p>'+esc(on?C.onHelp:C.offHelp)+'</p></div>'
       +(screen.casting==null?'':'<div class="box"><div class="row"><span>'+esc(C.casting)+'</span><span class="seg"><button data-c="casting" data-v="1" class="'+(screen.casting?'on':'')+'">'+esc(C.castOn)+'</button><button data-c="casting" data-v="0" class="'+(screen.casting?'':'on')+'">'+esc(C.castOff)+'</button></span></div>'
       +'<p>'+esc(screen.casting?C.castHelp(screen.casts_now|0):C.castOffHelp)+'</p></div>')
-      +dailyBoxHtml()
       +noticesBoxHtml()
       +'<div class="box"><div class="row"><span>'+esc(C.tvLang)+'</span><span class="seg"><button data-c="lang" data-v="es" class="'+(screen.lang==='es'?'on':'')+'">Español</button><button data-c="lang" data-v="en" class="'+(screen.lang==='en'?'on':'')+'">English</button></span></div></div>'
       +'<div class="box"><div class="row"><span>'+esc(C.address)+'</span></div>'
@@ -1180,13 +1216,52 @@ function initControl(){
       +'<div class="msg'+(msgErr?' err':'')+'" id="ctl-msg">'+esc(msg)+'</div>'
       +'</div>';
   }
+  // Las rutinas que se pueden poner: las básicas primero, luego las demás del gym.
+  function boardOptions(selected,emptyLabel){
+    const list=dailyOpts.boards||dailyOpts.starters||[];
+    const opt=b=>'<option value="'+esc(b.id)+'"'+(b.id===selected?' selected':'')+'>'+esc(b.name)+'</option>';
+    const st=list.filter(b=>b.starter!==false),other=list.filter(b=>b.starter===false);
+    return '<option value="">'+esc(emptyLabel)+'</option>'
+      +(other.length?'<optgroup label="'+esc(C.optStarters)+'">'+st.map(opt).join('')+'</optgroup><optgroup label="'+esc(C.optOthers)+'">'+other.map(opt).join('')+'</optgroup>'
+        :st.map(opt).join(''));
+  }
+  function boardName(id){const b=(dailyOpts.boards||dailyOpts.starters||[]).find(x=>x.id===id);return b?b.name:'';}
+  // Hoy: lo que sale y de dónde viene, y el cambio de un solo día. Se repinta sola (id) al
+  // guardar el pizarrón, para no quitarle el foco a quien está escribiendo otro día.
   function dailyBoxHtml(){
     if(!dailyOpts)return '';
-    const list=dailyOpts.starters||[],today=list.find(b=>b.id===dailyOpts.today);
-    return '<div class="box"><div class="row"><span>'+esc(C.daily)+'</span></div>'
-      +'<select class="sel" data-c="daily"><option value="">'+esc(C.dailyAuto)+'</option>'
-      +list.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===dailyOpts.fixed?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select>'
-      +'<p>'+esc(C.dailyHelp)+(today?' '+esc(C.dailyToday(today.name))+'.':'')+'</p></div>';
+    const name=boardName(dailyOpts.today),src=C.src[dailyOpts.source]||'';
+    return '<div class="box" id="ctl-today"><div class="row"><span>'+esc(C.daily)+'</span></div>'
+      +(name?'<p class="big">'+esc(C.dailyToday(name))+(src?' <small>· '+esc(src)+'</small>':'')+'</p>':'')
+      +(dailyOpts.coach?'<p class="big">'+esc(C.coachToday(dailyOpts.coach))+'</p>':'')
+      +'<label class="lbl">'+esc(C.onlyToday)+'</label>'
+      +'<select class="sel" data-c="daily">'+boardOptions(dailyOpts.fixed,C.dailyAuto)+'</select>'
+      +'<p>'+esc(C.dailyHelp)+'</p></div>';
+  }
+  // El pizarrón (165): sin la 165 no llega 'week' y la caja no sale.
+  function weekBoxHtml(){
+    if(!dailyOpts||!Array.isArray(dailyOpts.week))return '';
+    const days=dailyOpts.week.map(w=>{
+      const today=w.dow===dailyOpts.today_dow;
+      return '<div class="wk'+(today?' today':'')+'" data-dow="'+w.dow+'"><div class="wk-d">'+esc(C.days[w.dow]||'')
+        +(today?' <span class="pill">'+esc(C.todayTag)+'</span>':'')+'</div>'
+        +'<select class="sel" data-c="week-board">'+boardOptions(w.board_id,C.weekAuto)+'</select>'
+        +'<input class="sel" data-c="week-coach" maxlength="40" autocomplete="off" placeholder="'+esc(C.coachPh)+'" value="'+esc(w.coach_name||'')+'"></div>';
+    }).join('');
+    return '<div class="box"><div class="row"><span>'+esc(C.week)+'</span></div><p>'+esc(C.weekHelp)+'</p>'+days+'</div>';
+  }
+  async function saveWeekDay(row){
+    const dow=+row.dataset.dow;
+    const board=row.querySelector('[data-c="week-board"]').value||null;
+    const coachIn=row.querySelector('[data-c="week-coach"]');
+    const{data,error}=await tv.rpc('gym_screen_week_set',{p_screen:SCREEN_ID,p_dow:dow,p_board:board,p_coach:coachIn.value||null});
+    if(error){const code=(String(error.message||'').match(/COACH_NAME|NO_BOARD/)||[])[0];note(code&&C.weekErr[code]||C.failed+(error.message||''),true);return;}
+    dailyOpts=data;
+    const w=(data.week||[]).find(x=>x.dow===dow);
+    if(w&&document.activeElement!==coachIn)coachIn.value=w.coach_name||'';
+    const box=$('ctl-today'),html=dailyBoxHtml();
+    if(box&&html)box.outerHTML=html;
+    note(C.weekSaved(C.days[dow]||''));
   }
   function noticesBoxHtml(){
     if(notices===undefined)return '';
@@ -1209,10 +1284,15 @@ function initControl(){
     screen=data;msg=done||'';msgErr=false;paint();
   }
   main.addEventListener('change',async e=>{
+    const wk=e.target.closest('[data-c="week-board"],[data-c="week-coach"]');
+    if(wk){saveWeekDay(wk.closest('.wk'));return;}
     const sel=e.target.closest('select[data-c="daily"]');if(!sel)return;
     const{data,error}=await tv.rpc('gym_screen_set_daily',{p_screen:SCREEN_ID,p_board:sel.value||null});
     if(error){note(C.failed+(error.message||''),true);return;}
     dailyOpts=data;msg=C.dailyDone;msgErr=false;paint();
+  });
+  main.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&e.target.matches('[data-c="week-coach"]')){e.preventDefault();e.target.blur();}
   });
   main.addEventListener('click',async e=>{
     const b=e.target.closest('[data-c]');if(!b||!screen)return;
