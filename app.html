@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="HABIT">
 <meta name="application-name" content="HABIT">
-<link rel="manifest" href="/manifest.json?v=20261204-2">
-<link rel="apple-touch-icon" sizes="120x120" href="/icons/icon-120.png?v=20261204-2">
-<link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png?v=20261204-2">
-<link rel="apple-touch-icon" sizes="167x167" href="/icons/icon-167.png?v=20261204-2">
-<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=20261204-2">
-<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png?v=20261204-2">
+<link rel="manifest" href="/manifest.json?v=20261207-1">
+<link rel="apple-touch-icon" sizes="120x120" href="/icons/icon-120.png?v=20261207-1">
+<link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png?v=20261207-1">
+<link rel="apple-touch-icon" sizes="167x167" href="/icons/icon-167.png?v=20261207-1">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=20261207-1">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png?v=20261207-1">
 <title>HABIT</title>
 <!-- Con id a propósito: scripts/check-training.js toma la primera etiqueta script sin
      atributos como el script principal de la app y la compila. -->
@@ -25,7 +25,7 @@
   var crew=/^\/crew(\/|$)/.test(location.pathname);
   window.HABIT_BRAND=crew?'crew':'gym';
   if(!crew)return;
-  var v='20261204-2';
+  var v='20261207-1';
   document.documentElement.classList.add('brand-crew');
   document.title='HABIT Crew';
   document.querySelectorAll('meta[name="apple-mobile-web-app-title"],meta[name="application-name"]')
@@ -40,12 +40,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Share+Tech+Mono&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/skandi-recovery.js?v=20261204-2"></script>
-<script src="/body-figure.js?v=20261204-2"></script>
-<script src="/habit-training.js?v=20261204-2"></script>
-<script src="/habit-share.js?v=20261204-2"></script>
-<script src="/habit-activity.js?v=20261204-2"></script>
-<script src="/habit-screen.js?v=20261204-2"></script>
+<script src="/skandi-recovery.js?v=20261207-1"></script>
+<script src="/body-figure.js?v=20261207-1"></script>
+<script src="/habit-training.js?v=20261207-1"></script>
+<script src="/habit-share.js?v=20261207-1"></script>
+<script src="/habit-activity.js?v=20261207-1"></script>
+<script src="/habit-screen.js?v=20261207-1"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
@@ -4128,7 +4128,7 @@ const GYM_ONLY_VIEWS=['book','planes','historial','shop'];
 const GYM_APP_URL='/';
 document.querySelectorAll('.brand-name').forEach(el=>{el.textContent=BRAND_NAME;});
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtcGp0ZXVxanVzYmlkdWV2YndxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2OTI1NjUsImV4cCI6MjA5MzI2ODU2NX0.XbMzZoo2yqtrD8znLnyo_1zDfrdJAvAPj1lqGOyXnLw';
-const APP_VERSION='20261204-2';
+const APP_VERSION='20261207-1';
 // La pierna va separada en cuádriceps, femorales y pantorrillas: la figura
 // corporal pinta esas tres regiones por separado y el motor de recuperación les
 // da ventanas de descanso distintas. 'Piernas' sigue reconociéndose al leer
@@ -16107,36 +16107,69 @@ async function adminBookForUser(ds,idx,panelIdx){
       slotsNeeded.push({ds:dsi,slot_idx:si});
     }
 
-    // Validar cupo y reserva duplicada con datos frescos de la BD (a
-    // diferencia del flujo del socio, esta reserva manual no pasaba por
-    // canStartAt() y podía sobre-reservar un horario lleno o duplicar).
+    // El admin no tiene las reglas del socio (dic 2026, a pedido de los admins: un socio que
+    // se equivocó de hora quedaba atorado). Con datos frescos de la BD solo pregunta:
+    //  · si el socio ya tiene reserva ese día → mover esa reserva aquí, o agregar otra;
+    //  · si el horario está lleno → reservar de todos modos.
+    // Lo único que no se puede es encimar dos reservas del mismo socio (índice único).
     const datesInvolved=[...new Set(slotsNeeded.map(s=>s.ds))];
     const[bkCheck,blkCheck]=await Promise.all([
-      sb.from('bookings').select('user_id,ds,start_idx,slots_used,is_group,grupal_spots').in('ds',datesInvolved).eq('status','active'),
+      sb.from('bookings').select('id,user_id,ds,start_idx,slots_used,is_group,grupal_spots,time_str,coach_david,credit_charged').in('ds',datesInvolved).eq('status','active'),
       sb.from('slot_blocks').select('ds,slot_idx,spots').in('ds',datesInvolved),
     ]);
+    if(bkCheck.error)throw bkCheck.error;
     const dayBookings=bkCheck.data||[];
     const dayBlocks=blkCheck.data||[];
-    if(dayBookings.some(b=>b.user_id===u.id&&b.ds===ds)){
+    const own=dayBookings.filter(b=>b.user_id===u.id&&b.ds===ds);
+    let moveFrom=[];
+    if(own.length){
       hideLoading();
-      toast('Este socio ya tiene una reserva activa ese día','err');
+      const movable=own.filter(b=>!b.coach_david);
+      const times=own.map(b=>b.time_str||fmtSlot(b.start_idx)).join(' y ');
+      const choices=[];
+      if(movable.length)choices.push({key:'move',label:'Mover su reserva a las '+fmtSlot(idx)});
+      choices.push({key:'add',label:'Agregar otra reserva a las '+fmtSlot(idx)});
+      const pick=await choiceSheet((u.name||'Este socio')+' ya tiene reserva ese día: '+times+'.',choices,{title:'Ya tiene reserva',cancelLabel:'Volver'});
+      if(!pick)return;
+      if(pick==='move')moveFrom=movable;
+      showLoading('Creando reserva...');
+    }
+    const moving=new Set(moveFrom.map(b=>b.id));
+    const ownLeft=own.filter(b=>!moving.has(b.id));
+    const overlapsOwn=slotsNeeded.some(s=>ownLeft.some(b=>b.ds===s.ds&&s.slot_idx>=b.start_idx&&s.slot_idx<b.start_idx+(b.slots_used||BOOKING_SLOTS)));
+    if(overlapsOwn){
+      hideLoading();
+      toast('Se encima con otra reserva suya: mejor muévela','err');
       return;
     }
+    const full=[];
     for(const s of slotsNeeded){
       let taken=0;
       dayBlocks.forEach(b=>{ if(b.ds===s.ds&&Number(b.slot_idx)===s.slot_idx) taken+=Math.min(CAP,Number(b.spots)||1); });
       dayBookings.forEach(b=>{
+        if(moving.has(b.id))return;
         const len=b.slots_used||BOOKING_SLOTS;
         if(b.ds===s.ds&&s.slot_idx>=b.start_idx&&s.slot_idx<b.start_idx+len){
           taken+=b.is_group?Math.min(CAP,Number(b.grupal_spots)||CAP):1;
         }
       });
-      if(taken>=CAP){
-        hideLoading();
-        toast('El horario '+fmtSlot(s.slot_idx)+' ya está lleno','err');
-        return;
-      }
+      if(taken>=CAP)full.push(fmtSlot(s.slot_idx));
     }
+    if(full.length){
+      hideLoading();
+      if(!await confirmSheet('El horario '+full.join(', ')+' ya está lleno ('+CAP+' de '+CAP+', contando bloqueos). ¿Reservar de todos modos?',{confirmLabel:'Reservar de todos modos',cancelLabel:'Volver'}))return;
+      showLoading('Creando reserva...');
+    }
+
+    // Mover: la reserva vieja se cancela y libera su lugar. No se cobra ni se devuelve nada:
+    // la nueva hereda si la vieja cobró visita.
+    for(const b of moveFrom){
+      const{error:mvErr}=await sb.from('bookings').update({status:'cancelled'}).eq('id',b.id);
+      if(mvErr)throw mvErr;
+      await sb.from('slot_occupancy').delete().eq('booking_id',b.id);
+    }
+    const isMove=moveFrom.length>0;
+    const charged=isMove?moveFrom.some(b=>b.credit_charged!==false):!isUnlimited;
 
     // Build time string
     const startMin=idx*30;
@@ -16149,7 +16182,8 @@ async function adminBookForUser(ds,idx,panelIdx){
     const{data:bk,error:bkErr}=await sb.from('bookings').insert({
       user_id:u.id,ds,start_idx:idx,slots_used:BOOKING_SLOTS,
       time_str:timeStr,dur_min:90,status:'active',
-      is_group:isGrupal,grupal_spots:isGrupal?grupalSpots:null
+      is_group:isGrupal,grupal_spots:isGrupal?grupalSpots:null,
+      credit_charged:charged
     }).select().single();
     if(bkErr)throw bkErr;
 
@@ -16161,8 +16195,8 @@ async function adminBookForUser(ds,idx,panelIdx){
     const{error:occErr}=await sb.from('slot_occupancy').insert(occRows);
     if(occErr)throw occErr;
 
-    // Deduct credit (skip if unlimited/monthly)
-    if(!isUnlimited){
+    // Deduct credit (skip if unlimited/monthly, or if this is a move)
+    if(!isUnlimited&&!isMove){
       // Re-fetch to avoid stale value if multiple bookings are made quickly
       const{data:freshProf}=await sb.from('profiles').select('credits').eq('id',u.id).single();
       const currentCred=freshProf?freshProf.credits:prof.credits;
@@ -16178,8 +16212,14 @@ async function adminBookForUser(ds,idx,panelIdx){
     hideLoading();
     closeBlockPanel(panelIdx);
     delete _adminBookingUser[panelIdx];
-    addAdminNotif('📅 Reserva manual ('+(isGrupal?'Grupal':'Individual')+'): '+u.name+' · '+ds+' '+timeStr+(guestNames?' · Alumnos: '+guestNames:''));
-    toast('Reserva '+(isGrupal?'grupal':'individual')+' creada para '+u.name,'ok');
+    if(isMove){
+      addAdminNotif('🔁 Reserva movida (admin): '+u.name+' · '+fmtDS(ds)+' '+moveFrom.map(b=>b.time_str).join(', ')+' → '+timeStr);
+      toast('Reserva de '+u.name+' movida a las '+fmtSlot(idx),'ok');
+    }else{
+      addAdminNotif('📅 Reserva manual ('+(isGrupal?'Grupal':'Individual')+'): '+u.name+' · '+ds+' '+timeStr+(guestNames?' · Alumnos: '+guestNames:''));
+      toast('Reserva '+(isGrupal?'grupal':'individual')+' creada para '+u.name,'ok');
+    }
+    await loadSlotOccupancyFromSb(ds).catch(()=>{});
     renderAdmSlots();
   }catch(e){
     hideLoading();
@@ -16227,7 +16267,9 @@ async function adminCancelBookingSb(bid){
     if(cancelError)throw cancelError;
     await sb.from('slot_occupancy').delete().eq('booking_id',bid);
     const currentCredits=Number(b.profiles?.credits)||0;
-    const refundVisit=currentCredits<999&&b.david_credits_used==null;
+    // Solo se devuelve la visita si esa reserva la cobró (credit_charged, migración 120;
+    // null = reserva vieja, como en cancel_my_booking).
+    const refundVisit=currentCredits<999&&b.david_credits_used==null&&b.credit_charged!==false;
     if(refundVisit){
       await sb.from('profiles').update({credits:currentCredits+1}).eq('id',b.user_id);
     }

@@ -301,6 +301,13 @@ Core tables:
   cupo, los bloqueos, el pasado y encimar reservas propias siguen. Lo tienen las cuentas de
   socio de David, Arturo Román y Joseph (con `im` de cortesía hasta 2038); sus cuentas de admin
   entran al panel y no reservan. Solo admin/servidor lo cambia (`guard_profile_billing`)
+  **El admin reserva sin las reglas del socio** (`adminBookForUser` en Admin → Agenda, 7 dic
+  2026: Froylan se equivocó de hora y el admin no podía moverlo porque «ya tiene una reserva
+  activa ese día»). Si el socio ya tiene reserva ese día, pregunta **Mover su reserva aquí** o
+  **Agregar otra**; si el horario está lleno, **Reservar de todos modos**. Mover cancela la
+  vieja sin cobrar ni devolver (la nueva hereda `credit_charged`). Lo único que no deja es
+  encimar dos reservas del mismo socio (`slot_occupancy_individual_unique`). Cancelar desde
+  el admin solo devuelve la visita si esa reserva la cobró (`credit_charged`, null = vieja)
 - `slot_blocks` — admin-created manual blocks
 - `payments` — payment records (Stripe and manual)
 - `door_commands` — queue of door open requests with Shelly execution status
