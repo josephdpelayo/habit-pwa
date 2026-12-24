@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="HABIT">
 <meta name="application-name" content="HABIT">
-<link rel="manifest" href="/manifest.json?v=20261224-1">
-<link rel="apple-touch-icon" sizes="120x120" href="/icons/icon-120.png?v=20261224-1">
-<link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png?v=20261224-1">
-<link rel="apple-touch-icon" sizes="167x167" href="/icons/icon-167.png?v=20261224-1">
-<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=20261224-1">
-<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png?v=20261224-1">
+<link rel="manifest" href="/manifest.json?v=20261224-2">
+<link rel="apple-touch-icon" sizes="120x120" href="/icons/icon-120.png?v=20261224-2">
+<link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png?v=20261224-2">
+<link rel="apple-touch-icon" sizes="167x167" href="/icons/icon-167.png?v=20261224-2">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=20261224-2">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png?v=20261224-2">
 <title>HABIT</title>
 <!-- Con id a propósito: scripts/check-training.js toma la primera etiqueta script sin
      atributos como el script principal de la app y la compila. -->
@@ -25,7 +25,7 @@
   var crew=/^\/crew(\/|$)/.test(location.pathname);
   window.HABIT_BRAND=crew?'crew':'gym';
   if(!crew)return;
-  var v='20261224-1';
+  var v='20261224-2';
   document.documentElement.classList.add('brand-crew');
   document.title='HABIT Crew';
   document.querySelectorAll('meta[name="apple-mobile-web-app-title"],meta[name="application-name"]')
@@ -40,12 +40,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Share+Tech+Mono&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/skandi-recovery.js?v=20261224-1"></script>
-<script src="/body-figure.js?v=20261224-1"></script>
-<script src="/habit-training.js?v=20261224-1"></script>
-<script src="/habit-share.js?v=20261224-1"></script>
-<script src="/habit-activity.js?v=20261224-1"></script>
-<script src="/habit-screen.js?v=20261224-1"></script>
+<script src="/skandi-recovery.js?v=20261224-2"></script>
+<script src="/body-figure.js?v=20261224-2"></script>
+<script src="/habit-training.js?v=20261224-2"></script>
+<script src="/habit-share.js?v=20261224-2"></script>
+<script src="/habit-activity.js?v=20261224-2"></script>
+<script src="/habit-screen.js?v=20261224-2"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
@@ -1325,133 +1325,113 @@ input,select,button,textarea{font-family:'Inter',sans-serif}
 .mensajes-inbox-preview{font-size:11px;color:var(--gray);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* RECEPTION TV */
+/* Recepción con la identidad de HABIT Training Hub, sacada de su logotipo y no de la app:
+   Montserrat (negra y espaciada arriba, ligera abajo), negro puro, blanco y la línea azul.
+   El reloj repite la construcción del logo —letras grandes, línea azul, texto ligero— y la
+   línea se llena con cada minuto. Los avisos van en bloques con el corte diagonal del aro:
+   azul = ya puede entrar, blanco = por terminar. Sin otros colores. */
 body.reception-mode .app{max-width:none;width:100%;height:100vh;height:100dvh}
-body.reception-mode{background:#141612}
 .reception-screen{
-  --reception-ink:#f8f8f2;
-  --reception-muted:#c3c7ba;
-  --reception-line:#373c32;
-  --reception-accent:#d8f774;
-  background:#141612;color:var(--reception-ink);
+  --rc-blue:#004db5;--rc-blue-lit:#3b7bff;--rc-ink:#fff;--rc-muted:#b4b8c0;--rc-line:#24262b;
+  position:relative;overflow:hidden;background:#000;color:var(--rc-ink);
+  font-family:'Montserrat',var(--font-ui);
 }
+.reception-screen *{font-family:inherit}
+.reception-ring{position:absolute;pointer-events:none;opacity:.075;width:112vh;left:-44vh;bottom:-40vh;max-width:none}
 .reception-shell{
-  flex:1;min-height:0;display:flex;flex-direction:column;
-  padding:clamp(14px,3vw,44px) clamp(14px,4vw,64px);
-  gap:clamp(10px,2.6vh,30px);
+  position:relative;flex:1;min-height:0;display:grid;
+  grid-template-columns:minmax(0,43fr) minmax(0,57fr);column-gap:4.5vw;
+  padding:4.6vh 3.6vw;
 }
-.reception-top{
-  display:flex;justify-content:space-between;align-items:center;
-  flex-shrink:0;gap:8px 20px;padding-bottom:clamp(8px,2vh,24px);
-  border-bottom:1px solid var(--reception-line);
+.reception-side{min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:space-between}
+.reception-brand{align-self:flex-start;text-align:center}
+.reception-brand-name{display:block;font-size:5.4vh;font-weight:700;line-height:1;letter-spacing:.42em;margin-right:-.42em;padding:0 .3em}
+.reception-brand-line{display:block;height:max(2px,.4vh);background:var(--rc-blue);margin:1.1vh 0 1vh}
+.reception-brand-sub{display:block;font-size:2.35vh;font-weight:400;line-height:1;letter-spacing:.06em}
+.reception-clock-time{display:block;font-size:min(13.4vw,30vh);font-weight:800;line-height:.8;letter-spacing:-.045em;white-space:nowrap;font-variant-numeric:tabular-nums;margin-left:-.04em}
+.reception-clock-bar{height:max(4px,1vh);margin:3.6vh 0 2.6vh;background:var(--rc-line);overflow:hidden}
+.reception-clock-bar span{display:block;height:100%;width:0;background:var(--rc-blue)}
+.reception-clock-foot{display:flex;justify-content:space-between;align-items:flex-start;gap:2vw}
+.reception-date{font-size:3.1vh;font-weight:300;line-height:1.3;letter-spacing:.06em;text-transform:uppercase}
+.reception-date b{display:block;font-weight:700;letter-spacing:.2em}
+.reception-clock-small{display:flex;align-items:baseline;gap:.7vw;font-variant-numeric:tabular-nums}
+.reception-clock-sec{font-size:7.4vh;font-weight:800;line-height:.95;letter-spacing:-.03em;color:var(--rc-blue-lit)}
+.reception-clock-period{font-size:2.5vh;font-weight:300;letter-spacing:.06em;text-transform:uppercase}
+.reception-controls{display:flex;align-items:center;gap:1.4vw;color:var(--rc-muted);font-size:max(11px,1.9vh);font-weight:500}
+.reception-status{display:flex;align-items:center;gap:.6em}
+.reception-status::before{content:"";width:.55em;height:.55em;background:var(--rc-blue-lit);transform:skewX(-15deg)}
+.reception-status[data-offline]{color:var(--rc-ink);font-weight:700}
+.reception-status[data-offline]::before{background:#fff}
+.reception-exit{appearance:none;border:0;background:none;color:inherit;font-size:inherit;font-weight:inherit;padding:.6em .4em;cursor:pointer;text-decoration:underline;text-decoration-color:var(--rc-line);text-underline-offset:.35em}
+.reception-exit:focus-visible{outline:2px solid var(--rc-blue-lit);color:#fff}
+.reception-body{min-width:0;min-height:0;display:flex;flex-direction:column;gap:3.4vh}
+.reception-main{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+.reception-upcoming{flex:1 0 27vh;min-height:0;display:flex;flex-direction:column}
+.reception-title{flex:none;font-size:2.7vh;font-weight:700;line-height:1;letter-spacing:.26em;text-transform:uppercase;padding-bottom:1.5vh;border-bottom:max(2px,.4vh) solid var(--rc-blue)}
+.reception-list{flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:none}
+/* Es una tele: lo que no cabe no se desplaza, se cuenta (fitReceptionUpcoming). */
+.reception-upcoming-list{flex:1;min-height:0;overflow:hidden}
+.reception-card,.reception-next{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:1.6vw;
+  border-bottom:1px solid var(--rc-line);
 }
-.reception-brand{display:flex;align-items:center;gap:clamp(4px,1vw,14px);flex-shrink:0}
-.reception-brand img{width:clamp(42px,min(9vw,14vh),140px);aspect-ratio:1;object-fit:contain}
-.reception-brand-name{font-size:clamp(16px,3.6vw,52px);font-weight:800;letter-spacing:.12em}
-/* El reloj del gym: grande y al centro, los segundos en el verde de la marca y una barra
-   que se llena con cada minuto. Se lee desde el otro lado del gym. */
-.reception-date{color:var(--reception-muted);font-size:clamp(14px,2.2vw,38px);font-weight:600;text-align:right}
-.reception-date::first-letter{text-transform:uppercase}
-.reception-clock{
-  flex-shrink:0;display:flex;flex-direction:column;align-items:center;
-  padding:clamp(4px,1vh,14px) 0 clamp(6px,1.6vh,22px);
-  border-bottom:1px solid var(--reception-line);
-}
-.reception-clock-row{display:flex;align-items:baseline;justify-content:center;gap:clamp(6px,1.4vw,24px);max-width:100%}
-.reception-clock-time{
-  font-size:clamp(64px,min(18vw,27vh),520px);font-weight:750;
-  line-height:.86;letter-spacing:-.055em;white-space:nowrap;font-variant-numeric:tabular-nums;
-}
-.reception-clock-sec{color:var(--reception-accent)}
-.reception-clock-period{font-size:clamp(16px,3.2vw,64px);font-weight:650;color:var(--reception-muted)}
-.reception-clock-bar{
-  width:100%;height:clamp(4px,.7vh,10px);margin-top:clamp(8px,1.6vh,22px);
-  background:var(--reception-line);border-radius:99px;overflow:hidden;
-}
-.reception-clock-bar span{display:block;height:100%;width:0;background:var(--reception-accent);border-radius:inherit}
-.reception-body{
-  flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);
-  grid-template-rows:minmax(0,1fr);gap:clamp(10px,2vh,24px) clamp(20px,3.5vw,64px);
-}
-.reception-main,.reception-upcoming{min-width:0;min-height:0;display:flex;flex-direction:column;gap:clamp(5px,1.3vh,15px)}
-.reception-heading{display:flex;align-items:center;gap:clamp(7px,1vw,14px);flex-shrink:0}
-.reception-title{font-size:clamp(20px,3vw,46px);font-weight:650;letter-spacing:-.03em}
-.reception-mark{
-  position:relative;flex:0 0 auto;width:clamp(16px,1.8vw,28px);aspect-ratio:1;
-  color:var(--reception-accent);
-}
-.reception-mark::before,.reception-mark::after,.reception-mark span{
-  content:"";position:absolute;inset:43% 0;background:currentColor;border-radius:1px;
-}
-.reception-mark::before{transform:rotate(60deg)}
-.reception-mark::after{transform:rotate(-60deg)}
-.reception-list{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--reception-line)}
-/* Por entrar: siempre a la vista, aunque no venga nadie. Es una tele: lo que no cabe no se
-   desplaza, se cuenta (fitReceptionUpcoming). */
-.reception-upcoming-list{flex:1;min-height:0;overflow:hidden;border-top:1px solid var(--reception-line)}
-.reception-next{
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
-  gap:clamp(8px,1.2vw,20px);padding:clamp(6px,1.3vh,16px) 0;
-  border-bottom:1px solid var(--reception-line);
-}
+.reception-card{padding:1.35vh 0}
+.reception-next{padding:1.15vh 0}
 .reception-next[hidden],.reception-more[hidden]{display:none}
-.reception-next-name{font-size:clamp(17px,2.3vw,42px);font-weight:650;line-height:1.1;letter-spacing:-.025em;overflow-wrap:anywhere}
-.reception-next-title{font-size:clamp(11px,1.25vw,21px);color:var(--reception-muted);margin-top:3px}
-.reception-next-when{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.reception-next-time{display:block;font-size:clamp(16px,2vw,36px);font-weight:650}
-.reception-next-in{font-size:clamp(11px,1.25vw,21px);color:var(--reception-muted);margin-top:3px}
-.reception-next.soon .reception-next-in{color:var(--reception-accent);font-weight:650}
-.reception-more{padding-top:clamp(5px,1vh,12px);font-size:clamp(12px,1.35vw,22px);color:var(--reception-muted)}
-@media(max-width:700px),(orientation:portrait){
-  .reception-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr)}
-}
-.reception-list.is-two-column{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;
-  column-gap:clamp(20px,3vw,48px);
-}
-.reception-list.is-two-column .reception-name{font-size:clamp(21px,2.7vw,52px)}
-.reception-list.is-two-column .reception-min{font-size:clamp(23px,3.1vw,56px)}
-.reception-card{
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
-  gap:clamp(8px,1.5vw,20px);padding:clamp(8px,1.7vh,20px) 0;
-  border-bottom:1px solid var(--reception-line);
-}
-.reception-name{font-size:clamp(21px,4.2vw,70px);font-weight:650;line-height:1.07;letter-spacing:-.035em;overflow-wrap:anywhere}
-.reception-meta,.reception-min-label,.reception-class-info{font-size:clamp(11px,1.35vw,21px);color:var(--reception-muted)}
-.reception-meta,.reception-min-label{margin-top:4px}
-.reception-class-info{display:flex;align-items:center;gap:6px;margin-top:4px;overflow-wrap:anywhere}
-.reception-class-info img{width:1.5em;height:1.5em;object-fit:contain;flex-shrink:0}
-.reception-countdown{text-align:right;font-variant-numeric:tabular-nums}
-.reception-min{font-size:clamp(23px,4.6vw,76px);font-weight:650;line-height:1.05;white-space:nowrap;letter-spacing:-.04em}
-.reception-card.ending .reception-min{color:#ffd09a}
-.reception-empty{padding:clamp(15px,2vw,30px) 0;color:var(--reception-muted);font-size:clamp(16px,2vw,28px)}
-.reception-error{color:#ffd09a}
-.reception-side{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px clamp(12px,2vw,32px);min-width:0}
-.reception-controls{display:flex;align-items:center;gap:4px 12px;color:var(--reception-muted);font-size:clamp(11px,1vw,16px)}
-.reception-status{display:flex;align-items:center;gap:6px;white-space:nowrap}
-.reception-status::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--reception-accent)}
-.reception-status[data-offline]::before{background:#ffd09a}
-.reception-controls .btn-ghost{width:auto;min-height:0;margin:0;font-size:inherit;padding:5px 12px}
-/* En la tele (horizontal) manda la gente: encabezado y reloj ceden alto para que quepan las
-   cuatro personas del cupo, incluso en los 960×540 que reportan muchas Android TV. */
+.reception-name{font-size:4.5vh;font-weight:700;line-height:1.1;letter-spacing:-.02em;overflow-wrap:anywhere}
+.reception-meta,.reception-class-info,.reception-next-title,.reception-next-in{font-size:max(11px,2.1vh);font-weight:400;line-height:1.25;color:var(--rc-muted)}
+.reception-meta{margin-top:.4vh}
+.reception-class-info{display:flex;align-items:center;gap:.4em;overflow-wrap:anywhere}
+.reception-class-info img{width:1.4em;height:1.4em;object-fit:contain;flex-shrink:0}
+.reception-countdown,.reception-next-when{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.reception-min{font-size:5.4vh;font-weight:800;line-height:1;letter-spacing:-.03em}
+.reception-min small{font-size:.44em;font-weight:300;letter-spacing:.02em;margin-left:.25em}
+.reception-next-name{font-size:3.5vh;font-weight:600;line-height:1.12;letter-spacing:-.015em;overflow-wrap:anywhere}
+.reception-next-time{display:block;font-size:3.3vh;font-weight:700;line-height:1.1}
+.reception-tag{display:inline-block;margin:.25em .3em 0 0;position:relative;z-index:0;padding:.32em .95em;font-size:max(11px,2vh);font-weight:700;line-height:1.15;color:#fff}
+.reception-tag::before{content:"";position:absolute;z-index:-1;inset:0;background:var(--rc-blue);transform:skewX(-15deg)}
+.reception-card.ending .reception-min{position:relative;z-index:0;display:inline-block;color:#000;padding:.1em .38em;margin-right:.14em}
+.reception-card.ending .reception-min small{font-weight:600}
+.reception-card.ending .reception-min::before{content:"";position:absolute;z-index:-1;inset:0;background:#fff;transform:skewX(-15deg)}
+.reception-more{padding-top:1.1vh;font-size:max(12px,2.2vh);font-weight:500;color:var(--rc-muted)}
+.reception-empty{padding:2vh 0;color:var(--rc-muted);font-size:max(14px,2.9vh);font-weight:300}
+.reception-error{color:#fff;font-weight:600}
+/* Más gente de la que cabe con todo su detalle: se queda el nombre y los minutos. */
+.reception-list.is-compact .reception-card{padding:.65vh 0}
+.reception-list.is-compact .reception-name{font-size:3.4vh}
+.reception-list.is-compact .reception-min{font-size:3.6vh}
+.reception-list.is-compact .reception-meta{display:none}
+/* Con poca gente, la pantalla es suya: nombres que se leen desde el otro lado del gym. */
 @media(orientation:landscape) and (min-width:701px){
-  .reception-shell{padding-block:clamp(10px,2.6vh,36px);gap:clamp(6px,1.6vh,20px)}
-  .reception-top{padding-bottom:clamp(4px,1vh,14px)}
-  .reception-brand img{width:clamp(30px,8vh,110px)}
-  .reception-brand-name{font-size:clamp(16px,4.4vh,52px)}
-  .reception-date{font-size:clamp(14px,3.2vh,38px)}
-  .reception-clock{padding:0 0 clamp(4px,1vh,14px)}
-  .reception-clock-time{font-size:clamp(56px,min(16vw,21vh),420px)}
-  .reception-clock-bar{margin-top:clamp(4px,1.1vh,14px)}
-  .reception-title{font-size:clamp(18px,4.2vh,46px)}
-  .reception-list:not(.is-two-column) .reception-name{font-size:clamp(20px,min(3.2vw,5vh),64px)}
-  .reception-list:not(.is-two-column) .reception-min{font-size:clamp(20px,min(3.5vw,5.4vh),68px)}
-  .reception-list .reception-card{padding-block:clamp(4px,1.1vh,16px)}
-  .reception-meta,.reception-min-label{margin-top:2px}
-  .reception-next{padding-block:clamp(4px,1vh,14px)}
+  .is-roomy .reception-card{padding:2.3vh 0}
+  .is-roomy .reception-next{padding:1.9vh 0}
+  .is-roomy .reception-name{font-size:6vh}
+  .is-roomy .reception-min{font-size:7.6vh}
+  .is-roomy .reception-next-name{font-size:4.7vh}
+  .is-roomy .reception-next-time{font-size:4.4vh}
+  .is-roomy .reception-meta,.is-roomy .reception-class-info,.is-roomy .reception-next-title,.is-roomy .reception-next-in,.is-roomy .reception-tag{font-size:2.6vh}
+  .is-roomy .reception-empty{font-size:3.6vh}
 }
-@media(max-width:380px){
-  .reception-top{gap:6px}
-  .reception-brand img{width:36px}
+@media(max-width:700px),(orientation:portrait){
+  .reception-ring{width:120vw;left:auto;right:-58vw;bottom:auto;top:-30vw}
+  .reception-shell{display:flex;flex-direction:column;gap:3vh;padding:max(20px,env(safe-area-inset-top)) 20px 16px;overflow:auto}
+  .reception-side{gap:26px;flex:none}
+  .reception-brand-name{font-size:28px}
+  .reception-brand-sub{font-size:12.5px}
+  .reception-clock-time{font-size:29vw}
+  .reception-clock-bar{margin:20px 0 14px}
+  .reception-date{font-size:15px}
+  .reception-clock-sec{font-size:38px}
+  .reception-clock-period{font-size:14px}
+  .reception-body{flex:none;gap:28px}
+  .reception-upcoming{flex:none}
+  .reception-title{font-size:14px;padding-bottom:10px}
+  .reception-name{font-size:23px}
+  .reception-min{font-size:29px}
+  .reception-next-name{font-size:18px}
+  .reception-next-time{font-size:18px}
+  .reception-card,.reception-next{padding:11px 0;column-gap:14px}
+  .reception-meta,.reception-class-info,.reception-next-title,.reception-next-in,.reception-tag,.reception-controls{font-size:12.5px}
 }
 .new-board-form{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:1rem;margin-bottom:1rem}
 .new-board-form h3{font-family:'Inter',sans-serif;font-size:16px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:.75rem}
@@ -3375,43 +3355,38 @@ button{transition:transform .14s var(--ease-out),background-color .16s ease,colo
 
 <!-- RECEPTION TV -->
 <div id="s-reception" class="screen reception-screen">
+  <img class="reception-ring" src="/icons/logo-original.png" alt="">
   <div class="reception-shell">
-    <header class="reception-top">
-      <div class="reception-brand">
-        <img src="/icons/logo-original.png" alt="">
+    <header class="reception-side">
+      <div class="reception-brand" role="img" aria-label="HABIT Training Hub">
         <span class="reception-brand-name">HABIT</span>
+        <span class="reception-brand-line"></span>
+        <span class="reception-brand-sub">TRAINING HUB</span>
       </div>
-      <div class="reception-side">
-        <div id="reception-date" class="reception-date"></div>
-        <div class="reception-controls">
-          <div id="reception-status" class="reception-status" role="status">Conectando…</div>
-          <button type="button" class="btn-ghost" onclick="doLogout()">Salir</button>
+      <div class="reception-clock" role="timer" aria-label="Hora local de Mazatlán">
+        <time id="reception-time" class="reception-clock-time">--:--</time>
+        <div class="reception-clock-bar" aria-hidden="true"><span id="reception-clock-bar"></span></div>
+        <div class="reception-clock-foot">
+          <div class="reception-date"><b id="reception-weekday"></b><span id="reception-date"></span></div>
+          <div class="reception-clock-small"><span id="reception-sec" class="reception-clock-sec">--</span><span id="reception-ampm" class="reception-clock-period"></span></div>
         </div>
       </div>
+      <div class="reception-controls">
+        <div id="reception-status" class="reception-status" role="status">Conectando…</div>
+        <button type="button" class="reception-exit" onclick="doLogout()">Salir</button>
+      </div>
     </header>
-    <div class="reception-clock" role="timer" aria-label="Hora local de Mazatlán">
-      <div class="reception-clock-row">
-        <time class="reception-clock-time"><span id="reception-time">--:--</span><span class="reception-clock-sec">:<span id="reception-sec">--</span></span></time>
-        <span id="reception-ampm" class="reception-clock-period"></span>
-      </div>
-      <div class="reception-clock-bar" aria-hidden="true"><span id="reception-clock-bar"></span></div>
-    </div>
     <div class="reception-body">
-    <section class="reception-main" aria-labelledby="reception-title">
-      <div class="reception-heading">
-        <span class="reception-mark" aria-hidden="true"><span></span></span>
-        <h1 id="reception-title" class="reception-title">Clientes activos</h1>
-      </div>
-      <div id="reception-list" class="reception-list">
-        <p class="reception-empty">Cargando sesiones activas…</p>
-      </div>
-    </section>
-    <section class="reception-upcoming" aria-labelledby="reception-upcoming-title">
-      <div class="reception-heading">
+      <section class="reception-main" aria-labelledby="reception-title">
+        <h1 id="reception-title" class="reception-title">En el gym</h1>
+        <div id="reception-list" class="reception-list">
+          <p class="reception-empty">Cargando sesiones activas…</p>
+        </div>
+      </section>
+      <section class="reception-upcoming" aria-labelledby="reception-upcoming-title">
         <h2 id="reception-upcoming-title" class="reception-title">Por entrar</h2>
-      </div>
-      <div id="reception-upcoming-list" class="reception-upcoming-list"></div>
-    </section>
+        <div id="reception-upcoming-list" class="reception-upcoming-list"></div>
+      </section>
     </div>
   </div>
 </div>
@@ -4165,7 +4140,7 @@ const GYM_ONLY_VIEWS=['book','planes','historial','shop'];
 const GYM_APP_URL='/';
 document.querySelectorAll('.brand-name').forEach(el=>{el.textContent=BRAND_NAME;});
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtcGp0ZXVxanVzYmlkdWV2YndxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2OTI1NjUsImV4cCI6MjA5MzI2ODU2NX0.XbMzZoo2yqtrD8znLnyo_1zDfrdJAvAPj1lqGOyXnLw';
-const APP_VERSION='20261224-1';
+const APP_VERSION='20261224-2';
 // La pierna va separada en cuádriceps, femorales y pantorrillas: la figura
 // corporal pinta esas tres regiones por separado y el motor de recuperación les
 // da ventanas de descanso distintas. 'Piernas' sigue reconociéndose al leer
@@ -6809,6 +6784,7 @@ function showReception(){
   stopChatRealtime();
   document.body.classList.remove('admin-mode');
   document.body.classList.add('reception-mode');
+  loadReceptionFont();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   const rec=document.getElementById('s-reception');
   if(rec)rec.classList.add('active');
@@ -6828,7 +6804,20 @@ function showReception(){
 }
 
 const receptionTimeFormat=new Intl.DateTimeFormat('es-MX',{timeZone:MAZ_TZ,hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});
-const receptionDateFormat=new Intl.DateTimeFormat('es-MX',{timeZone:MAZ_TZ,weekday:'short',day:'numeric',month:'long'});
+const receptionWeekdayFormat=new Intl.DateTimeFormat('es-MX',{timeZone:MAZ_TZ,weekday:'long'});
+const receptionDateFormat=new Intl.DateTimeFormat('es-MX',{timeZone:MAZ_TZ,day:'numeric',month:'long'});
+// Montserrat es la letra del logotipo. Solo la usa esta pantalla, así que solo ella la pide.
+function loadReceptionFont(){
+  if(document.getElementById('reception-font'))return;
+  const link=document.createElement('link');
+  link.id='reception-font';
+  link.rel='stylesheet';
+  link.href='https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap';
+  document.head.appendChild(link);
+  // Con otra letra las filas miden distinto: al llegar se vuelve a calcular qué cabe.
+  link.onload=()=>Promise.all(['300','400','600','700','800'].map(w=>document.fonts.load(w+' 20px Montserrat')))
+    .then(()=>{layoutReceptionList(document.getElementById('reception-list'));fitReceptionUpcoming();}).catch(()=>{});
+}
 
 function updateReceptionClock(){
   const now=new Date();
@@ -6847,13 +6836,16 @@ function updateReceptionClock(){
   if(secEl.textContent!==sec)secEl.textContent=sec;
   barEl.style.width=`${(Number(sec)+1)/60*100}%`;
   if(ampmEl.textContent!==period)ampmEl.textContent=period;
-  if(dateEl.textContent!==day)dateEl.textContent=day;
+  if(dateEl.textContent!==day){
+    dateEl.textContent=day;
+    document.getElementById('reception-weekday').textContent=receptionWeekdayFormat.format(now);
+  }
 }
 
 function layoutReceptionList(list,previousScroll=list.scrollTop){
-  list.classList.remove('is-two-column');
-  if(list.childElementCount>1&&list.clientWidth>=800&&list.scrollHeight>list.clientHeight){
-    list.classList.add('is-two-column');
+  list.classList.remove('is-compact');
+  if(list.scrollHeight>list.clientHeight+1&&window.matchMedia('(orientation:landscape) and (min-width:701px)').matches){
+    list.classList.add('is-compact');
   }
   list.scrollTop=previousScroll;
 }
@@ -6882,7 +6874,7 @@ function receptionUpcomingHtml(groups,now){
     return '<div class="reception-next'+(soon?' soon':'')+'"><div><div class="reception-next-name">'+esc(names.join(' · '))+'</div>'
       +(title?'<div class="reception-next-title">'+esc(title)+'</div>':'')+'</div>'
       +'<div class="reception-next-when"><time class="reception-next-time">'+receptionShortTime.format(starts)+'</time>'
-      +'<div class="reception-next-in">'+(soon?t.door:t.inTime(Math.floor(minutes/60),minutes%60))+'</div></div></div>';
+      +(soon?'<span class="reception-tag">'+t.door+'</span>':'<div class="reception-next-in">'+t.inTime(Math.floor(minutes/60),minutes%60)+'</div>')+'</div></div>';
   }).join('');
 }
 
@@ -6930,6 +6922,7 @@ function renderReceptionList(){
     else group.guests.push(session.name||'Invitado');
   }
 
+  list.closest('.reception-body').classList.toggle('is-roomy',active.size<=2&&arrivals.size<=2);
   const rt=receptionText();
   const upcomingTitle=document.getElementById('reception-upcoming-title');
   if(upcomingTitle.textContent!==rt.title)upcomingTitle.textContent=rt.title;
@@ -6954,7 +6947,7 @@ function renderReceptionList(){
   if(receptionError&&!receptionLastSync){
     listHtml='<p class="reception-empty reception-error">'+esc(receptionError)+'</p>';
   }else if(!active.size){
-    listHtml='<p class="reception-empty">'+(receptionLastSync?'No hay clientes activos en este momento.':'Cargando sesiones activas…')+'</p>';
+    listHtml='<p class="reception-empty">'+(receptionLastSync?'No hay nadie entrenando ahora.':'Cargando sesiones activas…')+'</p>';
   }else{
     listHtml=Array.from(active.values()).sort((a,b)=>a.ends-b.ends).map(({ends,host,guests})=>{
       const minutes=Math.ceil((ends-now)/60000);
@@ -6967,9 +6960,8 @@ function renderReceptionList(){
       return '<article class="reception-card'+(ending?' ending':'')+'">'
         +'<div><h2 class="reception-name">'+esc(names.join(' · '))+'</h2>'
         +(title?'<div class="reception-class-info">'+logo+esc(title)+'</div>':'')
-        +'<div class="reception-meta">Termina a las '+receptionTimeFormat.format(ends)+'</div></div>'
-        +'<div class="reception-countdown"><div class="reception-min">'+minutes+' min</div>'
-        +'<div class="reception-min-label">'+(ending?'Por terminar':'Restantes')+'</div></div>'
+        +'<div class="reception-meta">'+(ending?'Por terminar · ':'Termina a las ')+receptionShortTime.format(ends)+'</div></div>'
+        +'<div class="reception-countdown"><div class="reception-min">'+minutes+'<small>min</small></div></div>'
         +'</article>';
     }).join('');
   }
