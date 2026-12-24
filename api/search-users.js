@@ -233,6 +233,9 @@ function mazDateMs(ds, slotIdx) {
   return Date.UTC(p.y, p.m - 1, p.d, MAZ_UTC_OFFSET_H, 0, 0) + (Number(slotIdx) || 0) * SLOT_DUR * 60000;
 }
 
+// Recepción también enseña a quién le toca entrar en las próximas 6 horas (misma cifra en app.html).
+const RECEPTION_UPCOMING_MS = 6 * 3600000;
+
 async function receptionActive(req, res, token) {
   await requireRole(token, ['admin', 'reception']);
   const nowMs = Date.now();
@@ -252,7 +255,7 @@ async function receptionActive(req, res, token) {
     const slotsUsed = Number(booking.slots_used || 3);
     const startMs = mazDateMs(booking.ds, booking.start_idx);
     const endMs = startMs + slotsUsed * SLOT_DUR * 60000;
-    return startMs <= nowMs + 30 * 60000 && nowMs < endMs;
+    return startMs <= nowMs + RECEPTION_UPCOMING_MS && nowMs < endMs;
   });
   if (!visibleBookings.length) return res.status(200).json({ now: new Date().toISOString(), sessions: [], upcoming: [] });
 
