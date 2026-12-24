@@ -492,24 +492,23 @@ def pasos_de_ejercicio(ex, mapa, orden):
 
     def exacto(sets, target):
         nonlocal orden
-        if tipo == "time" or (isinstance(target, str) and seconds_from_target(target)):
-            segs = seconds_from_target(target) or 30
-            bloques.append(W.create_strength_timed_set(categoria, orden, sets, segs, descanso,
-                                                       exercise_name=nombre_g, weight_kg=kg,
-                                                       description=nota))
-            detalle.append(f"{sets}×{segs}s")
-        elif es_al_fallo(target) and FALLO_LAP_BUTTON:
-            # Al fallo: el paso termina con el botón de vuelta, no con una cuenta inventada.
+        es_tiempo = tipo == "time" or bool(isinstance(target, str) and seconds_from_target(target))
+        if es_tiempo or (es_al_fallo(target) and FALLO_LAP_BUTTON):
+            # Un aguante y un "al fallo" terminan con el botón de vuelta, nunca con una cuenta:
+            # el socio decide cuándo avanza (Joseph, 24 dic 2026). Los segundos escritos en
+            # HABIT, si los hay, viajan en la nota como referencia.
+            segs = seconds_from_target(target) if es_tiempo else None
+            objetivo = f"objetivo {segs}s" if segs else ("" if es_tiempo else "al fallo")
             paso = W._strength_exercise_step(
                 categoria, orden + 1,
                 {"conditionTypeId": W.ConditionType.LAP_BUTTON, "conditionTypeKey": "lap.button",
                  "displayOrder": 15, "displayable": True},
-                1.0, nombre_g, kg, (nota + " · al fallo")[:255])
+                1.0, nombre_g, kg, " · ".join(x for x in [objetivo, nota] if x)[:255])
             pasos = [paso]
             if descanso:
                 pasos.append(W.create_strength_rest_step(descanso, orden + 2))
             bloques.append(W.create_repeat_group(sets, pasos, orden))
-            detalle.append(f"{sets}× al fallo")
+            detalle.append(f"{sets}× botón" + (f" ({objetivo})" if objetivo else ""))
         else:
             reps = reps_from_target(target) or (FALLO_REPS if es_al_fallo(target) else 10)
             bloques.append(W.create_strength_set(categoria, orden, sets, reps, descanso,

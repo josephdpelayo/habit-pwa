@@ -48,7 +48,10 @@ casos = [
     ({"name": "Dominadas", "sets": "4", "reps": "10-9-8-7-6-5-4-3-2-1", "rest": "90s"}, 10,
      {"reps": 10.0, "sets": 1, "descanso": 90, "categoria": "PULL_UP"}),
     ({"name": "Aguante de front lever", "sets": "3", "reps": "20s", "rest": "3 min"}, 1,
-     {"tiempo": 20.0, "sets": 3, "descanso": 180, "categoria": "CORE"}),
+     {"fallo": True, "sets": 3, "descanso": 180, "categoria": "CORE"}),
+    # Un aguante sin segundos escritos (RIR) tampoco lleva cuenta: avanza con el botón.
+    ({"name": "Hold de front lever half", "sets": "2", "reps": "", "repsType": "time", "rest": "4 min"}, 1,
+     {"fallo": True, "sets": 2, "descanso": 240, "categoria": "CORE"}),
     ({"name": "Front press + negativa", "sets": "2", "reps": "al fallo", "rest": "3 min"}, 1,
      {"fallo": True, "sets": 2, "descanso": 180}),
     ({"name": "Movilidad de hombro (calentamiento)", "sets": "1", "reps": "10"}, 1,
@@ -73,11 +76,8 @@ for ex, bloques_esperados, quiere in casos:
     if "reps" in quiere:
         check(cond == "reps" and ejercicio.endConditionValue == quiere["reps"],
               f"«{nombre}»: objetivo {cond} {ejercicio.endConditionValue}, esperaba reps {quiere['reps']}")
-    if "tiempo" in quiere:
-        check(cond == "time" and ejercicio.endConditionValue == quiere["tiempo"],
-              f"«{nombre}»: objetivo {cond} {ejercicio.endConditionValue}, esperaba time {quiere['tiempo']}")
     if quiere.get("fallo"):
-        check(cond == "lap.button", f"«{nombre}»: al fallo debería terminar con el botón, no {cond}")
+        check(cond == "lap.button", f"«{nombre}»: debería terminar con el botón, no {cond}")
     if "descanso" in quiere:
         real = descanso.endConditionValue if descanso else 0
         check(real == quiere["descanso"],

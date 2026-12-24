@@ -91,7 +91,8 @@ Los objetivos se traducen como en la app:
 
 - `8-10` → 8 repeticiones (el piso del rango: registrar de menos nunca inventa progreso)
 - `10-9-8-...` → pirámide: un bloque de una serie por escalón
-- `20s`, `1:30` → serie de tiempo (los aguantes de front lever o de pino)
+- `20s`, `1:30` o un aguante sin segundos → el paso termina con el botón de vuelta del reloj, sin
+  cuenta de tiempo; los segundos, si los hay, van en la nota
 - `al fallo`, `AMRAP` → el paso termina con el botón de vuelta del reloj
 - sin descanso escrito → 90 s, salvo calentamiento y movilidad, que van sin descanso
 

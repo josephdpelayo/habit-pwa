@@ -870,7 +870,8 @@ workout tiene que nacer como workout de fuerza de Garmin Connect, y eso es `garm
   subir**, no un PUT: actualizar exige reenviar los ids de cada paso y un desajuste deja el
   workout a medias. `done` y `skipped` no se tocan.
 - Los objetivos se traducen como en la app: un rango vale su piso (`defaultRepsFromTarget`), una
-  pirámide es un bloque de una serie por escalón, `20s` es serie de tiempo, sin descanso escrito
+  pirámide es un bloque de una serie por escalón, un aguante (con o sin segundos) termina con el
+  botón de vuelta y nunca con cuenta de tiempo (Joseph, 24 dic 2026), sin descanso escrito
   90 s (0 en calentamiento y movilidad), y **"al fallo" termina con el botón de vuelta del reloj**
   (`lap.button`), no con una cuenta inventada.
 - `exercise_map.json` traduce al catálogo de Garmin (1 527 ejercicios). **Una llave de dos
